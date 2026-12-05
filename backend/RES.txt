@@ -2,8 +2,8 @@ create table contest_results
 (
     contest_id  int                                 not null,
     handle      varchar(100)                        not null,
-    performance VARCHAR(10)                         not null,
-    delta       VARCHAR(10)                         not null,
+    performance int                                 not null,
+    delta       int                                 not null,
     rating      int                                 not null,
     is_final    tinyint(1) default 0                not null,
     created_at  timestamp default current_timestamp not null,
@@ -21,6 +21,14 @@ create table ratingtable
     handle varchar(100) not null
         primary key,
     rating int          not null
+);
+
+create table rating_import
+(
+    id              int       not null
+        primary key,
+    last_success_at timestamp not null,
+    row_count       int       not null
 );
 
 mysql -h <db-host> \

@@ -1,11 +1,20 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import rateLimit from "express-rate-limit";
 import {queryContestResults} from "./db/db.js";
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+app.use(cors({ origin: "https://codeforces.com" }));
+app.use(express.json({ limit: "50kb" }));
+
+const parsedWindowMs = Number(process.env.RATE_LIMIT_WINDOW_MS);
+const parsedRateLimitMax = Number(process.env.RATE_LIMIT_MAX);
+
+const contestLimiter = rateLimit({
+    windowMs: Number.isFinite(parsedWindowMs) && parsedWindowMs > 0 ? parsedWindowMs : 60000,
+    limit: Number.isFinite(parsedRateLimitMax) && parsedRateLimitMax > 0 ? parsedRateLimitMax : 60
+});
 
 app.get("/", (req, res) => {
     res.status(200).json({
@@ -14,7 +23,7 @@ app.get("/", (req, res) => {
     });
 });
 
-app.post("/contest", async (req, res) => {
+app.post("/contest", contestLimiter, async (req, res) => {
 
     console.log("Request Received");
 
@@ -22,7 +31,7 @@ app.post("/contest", async (req, res) => {
         let { contestId, userList } = req.body;
         contestId = Number(contestId);
 
-        if (!Number.isInteger(contestId) || contestId <= 0 || !Array.isArray(userList)) {
+        if (!Number.isInteger(contestId) || contestId <= 0 || !Array.isArray(userList) || userList.length > 200) {
             return res.status(400).json({ error: "Invalid contestId or userList" });
         }
 

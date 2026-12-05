@@ -463,7 +463,11 @@ REDIS_USERNAME=
 REDIS_PASSWORD=
 
 PORT=3000
+RATE_LIMIT_WINDOW_MS=60000
+RATE_LIMIT_MAX=60
 ```
+
+`RATE_LIMIT_WINDOW_MS` (default `60000`) and `RATE_LIMIT_MAX` (default `60`) control per-IP rate limiting on `POST /contest`.
 
 Use values appropriate for your environment.
 

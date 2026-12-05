@@ -16,7 +16,10 @@ import pool from './db/mysql.js';
 
 const PRINT_PERFORMANCE = false;
 const DEFAULT_RATING = 1400;
+const RATING_IMPORT_MAX_AGE_SECONDS = 48 * 60 * 60;
+const RATING_IMPORT_CACHE_TTL_MS = 10 * 60 * 1000;
 let codeforcesRatingsPromise = null;
+let ratingImportHealthCache = null;
 
 export class Contestant {
     constructor(handle, points, penalty, rating) {
@@ -289,46 +292,105 @@ function predict(
     );
 }
 
+async function isRatingImportHealthy() {
+    const now = Date.now();
+    if (
+        ratingImportHealthCache
+        && now - ratingImportHealthCache.checkedAt < RATING_IMPORT_CACHE_TTL_MS
+    ) {
+        return ratingImportHealthCache.healthy;
+    }
+
+    const [rows] =
+        await pool.execute(
+            `SELECT TIMESTAMPDIFF(SECOND, last_success_at, NOW()) AS age_seconds
+             FROM rating_import
+             WHERE id = 1`
+        );
+
+    const ageSeconds =
+        rows[0]?.age_seconds;
+
+    const healthy =
+        rows.length > 0
+        && ageSeconds != null
+        && ageSeconds <= RATING_IMPORT_MAX_AGE_SECONDS;
+
+    if (!healthy) {
+        const reason =
+            rows.length === 0 || ageSeconds == null
+                ? "no rating_import row found"
+                : `rating_import last_success_at is ${Math.round(ageSeconds / 3600)}h old (> 48h)`;
+
+        console.warn(
+            `rating_import health check failed (${reason}); using Codeforces ratedList fallback`
+        );
+    }
+
+    ratingImportHealthCache = {
+        healthy,
+        checkedAt: now
+    };
+
+    return healthy;
+}
+
 async function loadRatings(contestants) {
     if (contestants.length === 0) {
         return;
     }
 
     let ratings;
+    let useFallback = false;
 
     try {
-        const handles =
-            contestants.map(
-                user => user.handle
+        const healthy =
+            await isRatingImportHealthy();
+
+        if (!healthy) {
+            console.warn(
+                "Using Codeforces ratedList fallback instead of ratingtable"
             );
 
-        const placeholders =
-            handles
-                .map(() => "?")
-                .join(",");
+            useFallback = true;
+        } else {
+            const handles =
+                contestants.map(
+                    user => user.handle
+                );
 
-        const [rows] =
-            await pool.execute(
-                `SELECT handle, rating
-                 FROM ratingtable
-                 WHERE handle IN (${placeholders})`,
+            const placeholders =
                 handles
-            );
+                    .map(() => "?")
+                    .join(",");
 
-        ratings = new Map(
-            rows.map(
-                row => [
-                    row.handle,
-                    row.rating
-                ]
-            )
-        );
+            const [rows] =
+                await pool.execute(
+                    `SELECT handle, rating
+                     FROM ratingtable
+                     WHERE handle IN (${placeholders})`,
+                    handles
+                );
+
+            ratings = new Map(
+                rows.map(
+                    row => [
+                        row.handle,
+                        row.rating
+                    ]
+                )
+            );
+        }
     } catch (error) {
         console.log(
             "Could not load ratings from MySQL, falling back to Codeforces ratedList:",
             error.code ?? error.message
         );
 
+        useFallback = true;
+    }
+
+    if (useFallback) {
         ratings =
             await loadCodeforcesRatings();
     }
@@ -416,6 +478,9 @@ async function loadCodeforcesRatings() {
                     ]
                 )
             );
+        }).catch(error => {
+            codeforcesRatingsPromise = null;
+            throw error;
         });
 
     return codeforcesRatingsPromise;

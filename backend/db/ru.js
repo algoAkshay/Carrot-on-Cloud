@@ -98,6 +98,15 @@ async function importData() {
             }
         }
 
+        await pool.query(
+            `INSERT INTO rating_import (id, last_success_at, row_count)
+             VALUES (1, NOW(), ?)
+             ON DUPLICATE KEY UPDATE
+                 last_success_at = VALUES(last_success_at),
+                 row_count = VALUES(row_count)`,
+            [processedCount]
+        );
+
         console.log(`\n✓ Import completed successfully: ${processedCount} users processed`);
 
     } catch (error) {
