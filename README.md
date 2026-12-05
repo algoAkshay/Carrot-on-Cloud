@@ -456,6 +456,7 @@ DB_HOST=localhost
 DB_USER=root
 DB_PASSWORD=your_password
 DB_NAME=carrot
+DB_POOL_SIZE=10
 
 REDIS_HOST=localhost
 REDIS_PORT=6379
@@ -467,6 +468,7 @@ RATE_LIMIT_WINDOW_MS=60000
 RATE_LIMIT_MAX=60
 ```
 
+`DB_POOL_SIZE` (default `10`) configures the `mysql2` connection pool `connectionLimit`.
 `RATE_LIMIT_WINDOW_MS` (default `60000`) and `RATE_LIMIT_MAX` (default `60`) control per-IP rate limiting on `POST /contest`.
 
 Use values appropriate for your environment.
