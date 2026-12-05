@@ -17,83 +17,131 @@ async function sleep(ms) {
 }
 
 export async function pushContestData(contestId) {
-    const { contestData, contest } =
-        await getContestDataWithMetadata(contestId);
+    await pool.execute(
+        `
+            INSERT INTO contests (contest_id, status)
+            VALUES (?, 'computing')
+            ON DUPLICATE KEY UPDATE
+                status = 'computing'
+        `,
+        [contestId]
+    );
 
-    const contestIsFinished =
-        contest?.phase === "FINISHED";
+    try {
+        const { contestData, contest } =
+            await getContestDataWithMetadata(contestId);
 
-    const sql = `
-        INSERT INTO contest_results
-            (contest_id, handle, performance, delta, rating, is_final)
-        VALUES ?
-        ON DUPLICATE KEY UPDATE
-            performance = VALUES(performance),
-            delta       = VALUES(delta),
-            rating      = VALUES(rating),
-            is_final    = 0
-    `;
+        const contestIsFinished =
+            contest?.phase === "FINISHED";
 
-    const batchSize = 1000;
-    const sleepTime = 100;
-    let batchNumber = 0;
+        const sql = `
+            INSERT INTO contest_results
+                (contest_id, handle, performance, delta, rating, is_final)
+            VALUES ?
+            ON DUPLICATE KEY UPDATE
+                performance = VALUES(performance),
+                delta       = VALUES(delta),
+                rating      = VALUES(rating),
+                is_final    = 0
+        `;
 
-    for (
-        let i = 0;
-        i < contestData.length;
-        i += batchSize
-    ) {
-        batchNumber++;
+        const batchSize = 1000;
+        const sleepTime = 100;
+        let batchNumber = 0;
 
-        const batch = contestData
-            .slice(
-                i,
-                Math.min(
-                    contestData.length,
-                    i + batchSize
+        for (
+            let i = 0;
+            i < contestData.length;
+            i += batchSize
+        ) {
+            batchNumber++;
+
+            const batch = contestData
+                .slice(
+                    i,
+                    Math.min(
+                        contestData.length,
+                        i + batchSize
+                    )
                 )
-            )
-            .map(user => [
-                contestId,
-                user.handle,
-                user.performance,
-                user.delta,
-                user.rating,
-                0
-            ]);
+                .map(user => [
+                    contestId,
+                    user.handle,
+                    user.performance,
+                    user.delta,
+                    user.rating,
+                    0
+                ]);
 
-        try {
-            console.log(
-                `Inserting batch ${batchNumber}...`
-            );
+            try {
+                console.log(
+                    `Inserting batch ${batchNumber}...`
+                );
 
-            await pool.query(
-                sql,
-                [batch]
-            );
-        } catch (error) {
-            console.log(error);
+                await pool.query(
+                    sql,
+                    [batch]
+                );
+            } catch (error) {
+                console.log(error);
 
-            console.log(
-                `Error inserting batch ${batchNumber}`
-            );
+                console.log(
+                    `Error inserting batch ${batchNumber}`
+                );
 
-            throw error;
+                throw error;
+            }
+
+            await sleep(sleepTime);
         }
 
-        await sleep(sleepTime);
-    }
+        // Mark the contest final only after all batches were inserted successfully.
+        if (contestIsFinished) {
+            await pool.execute(
+                `
+                    UPDATE contest_results
+                    SET is_final = 1
+                    WHERE contest_id = ?
+                `,
+                [contestId]
+            );
+        }
 
-    // Mark the contest final only after all batches were inserted successfully.
-    if (contestIsFinished) {
         await pool.execute(
             `
-                UPDATE contest_results
-                SET is_final = 1
-                WHERE contest_id = ?
+                INSERT INTO contests (contest_id, phase, is_final, refreshed_at, status)
+                VALUES (?, ?, ?, NOW(), 'idle')
+                ON DUPLICATE KEY UPDATE
+                    phase        = VALUES(phase),
+                    is_final     = VALUES(is_final),
+                    refreshed_at = NOW(),
+                    status       = 'idle'
             `,
-            [contestId]
+            [
+                contestId,
+                contest?.phase ?? null,
+                contestIsFinished ? 1 : 0
+            ]
         );
+    } catch (error) {
+        try {
+            await pool.execute(
+                `
+                    INSERT INTO contests (contest_id, status)
+                    VALUES (?, 'failed')
+                    ON DUPLICATE KEY UPDATE
+                        status = 'failed'
+                `,
+                [contestId]
+            );
+        } catch (statusError) {
+            console.error(
+                `Failed to update contest ${contestId} status to failed:`,
+                statusError.message
+            );
+        }
+
+        throw error;
     }
 }
 
@@ -102,42 +150,39 @@ async function contestNeedsRefresh(contestId) {
         await pool.execute(
             `
                 SELECT
-                    MAX(updated_at) AS last_update,
-                    MIN(is_final) AS is_final
-                FROM contest_results
+                    is_final,
+                    refreshed_at,
+                    TIMESTAMPDIFF(SECOND, refreshed_at, NOW()) AS age_seconds
+                FROM contests
                 WHERE contest_id = ?
             `,
             [contestId]
         );
 
-    const lastUpdate =
-        rows[0].last_update;
-
-    const isFinal =
-        Boolean(
-            rows[0].is_final
-        );
-
     // No cached result exists yet.
-    if (!lastUpdate) {
+    if (rows.length === 0) {
         return true;
     }
 
+    const {
+        is_final: isFinal,
+        refreshed_at: refreshedAt,
+        age_seconds: ageSeconds
+    } = rows[0];
+
     // Once final data is stored, reuse it permanently.
-    if (isFinal) {
+    if (Boolean(isFinal)) {
         return false;
     }
 
-    const diffMs =
-        Date.now()
-        - new Date(
-            lastUpdate
-        ).getTime();
+    if (!refreshedAt || ageSeconds == null) {
+        return true;
+    }
 
-    const fiveMinutes =
-        5 * 60 * 1000;
+    const fiveMinutesSeconds =
+        5 * 60;
 
-    return diffMs > fiveMinutes;
+    return ageSeconds > fiveMinutesSeconds;
 }
 
 function isDbConnectionError(error) {

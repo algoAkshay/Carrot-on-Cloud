@@ -31,6 +31,16 @@ create table rating_import
     row_count       int       not null
 );
 
+create table contests
+(
+    contest_id   int                                                not null
+        primary key,
+    phase        varchar(20)                                        null,
+    is_final     tinyint(1) default 0                               not null,
+    refreshed_at timestamp                                          null,
+    status       enum ('idle', 'computing', 'failed') default 'idle' not null
+);
+
 mysql -h <db-host> \
      -u <db-user> \
      -p
