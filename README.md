@@ -328,34 +328,41 @@ Reuse   Recalculate
 ┌───────────────────────────────────────────────┐
 │          Chrome Extension — Manifest V3       │
 │                                               │
-│  • Extract contest ID                         │
-│  • Extract visible handles                    │
-│  • Request predictions                        │
+│  • Extract contest ID & visible handles       │
+│  • POST /contest (handles 200/202/503)        │
+│  • Poll every 3s (max 10x) on 202             │
 │  • Render Performance + Delta                 │
 └──────────────────────┬────────────────────────┘
-                       │ HTTP
+                       │ HTTPS/HTTP (CORS: codeforces.com)
                        ▼
 ┌───────────────────────────────────────────────┐
 │             Node.js / Express API             │
 │                                               │
-│       Request orchestration & filtering       │
-└───────────────┬─────────────────┬─────────────┘
-                │                 │
-                ▼                 ▼
-       ┌────────────────┐   ┌────────────────┐
-       │     Redis      │   │     MySQL      │
-       │                │   │                │
-       │ Distributed    │   │ Contest result │
-       │ contest locks  │   │ persistence    │
-       └────────────────┘   └────────────────┘
-                │
-                ▼
+│  • Per-IP rate limit + 50kb JSON + 200-cap    │
+│  • Non-blocking read path:                    │
+│      fresh → 200 rows                         │
+│      stale → 200 { data, stale: true } + bg   │
+│      cold  → 202 { status: "computing" } + bg │
+│      fail backoff (<60s) → 503 / stale        │
+└──────────┬────────────────────────┬───────────┘
+           │                        │
+           ▼                        ▼
+┌──────────────────────┐  ┌─────────────────────┐
+│        Redis         │  │        MySQL        │
+│                      │  │                     │
+│ • Distributed lock   │  │ • contests metadata │
+│   (fallback: local   │  │ • contest_results   │
+│    in-process Set)   │  │ • ratingtable       │
+└──────────────────────┘  │ • rating_import     │
+           │              └─────────────────────┘
+           │ Background Refresh
+           ▼
 ┌───────────────────────────────────────────────┐
 │              Codeforces API                   │
 │                                               │
 │ • contest.standings                           │
 │ • contest.ratingChanges                       │
-│ • user.ratedList                              │
+│ • user.ratedList (fallback if import > 48h)   │
 └──────────────────────┬────────────────────────┘
                        │
                        ▼
@@ -633,6 +640,23 @@ If a background refresh fails (for example due to an invalid contest ID or Codef
 The current single-process background refresh plus Redis lock works without extra infrastructure while calculation time is small (~97 ms FFT calculation for 17,530 participants) and one API process serves traffic. You would introduce:
 - **A dedicated job queue and worker pool (e.g., BullMQ/RabbitMQ)** when running multiple API replicas that need durable retries, dead-letter handling, cross-contest concurrency limits, or full process isolation so background work cannot lose state on restarts or contend with HTTP event-loop latency.
 - **A scheduled refresh (cron/periodic poller for active contests)** when even first-hit `202` / stale responses during live contests are unacceptable and active rounds should be pre-warmed on a fixed cadence.
+
+---
+
+## 📊 Load Test Benchmarks (`contestId = 2000`, `DB_POOL_SIZE = 10`)
+
+| Scenario | Metric | Baseline | Phase 2 | Phase 4 |
+| --- | --- | ---: | ---: | ---: |
+| **WARM** (200 VUs, 30s) | Throughput (reqs / RPS) | 4,454 (143.90/s) | 9,470 (310.74/s) | 5,778 (186.86/s) |
+| **WARM** (200 VUs, 30s) | `p50` / `p95` / `p99` | 1.34s / 1.62s / 1.72s | 617.55ms / 820.24ms / 983.42ms | 1.02s / 1.3s / 1.35s |
+| **COLD** (1000 VUs, 1 iter) | `200` / `202` / `503` / Conn Err | 459 / 0 / 0 / 541 | 442 / 0 / 0 / 558 | 0 / 449 / 0 / 551 |
+| **COLD** (1000 VUs, 1 iter) | `p50` / `p99` (accepted) | 13.77s / 14.16s | 10.35s / 10.77s | 983.06ms / 1.17s |
+| **STALE** (1000 VUs, 1 iter) | `200` / Conn Err | 447 / 553 | 391 / 609 | 378 / 622 |
+| **STALE** (1000 VUs, 1 iter) | `p50` / `p99` (ok) | 11.68s / 12.19s | 9.09s / 9.98s | 1.37s / 1.77s |
+| **burst10s** (100 req/s, 10s, STALE) | Completed / Dropped | 597 / 404 | — | 1,000 / 0 |
+| **burst10s** (100 req/s, 10s, STALE) | `p50` / `p95` / `p99` | 12.28s / 16.87s / 16.95s | — | 16.87ms / 192.37ms / 302.82ms |
+
+> **Measurement Note:** The 1000-same-instant scenarios (`COLD` and `STALE`) include OS-level TCP connection refusals caused by running the k6 load generator, Node.js server, MySQL, and Redis together on a single Windows laptop (hitting Node's default TCP accept backlog of 511). The `burst10s` scenario (1,000 requests paced evenly at 100 req/s over 10 seconds) reflects a more realistic arrival pattern. Full raw outputs are in [loadtest/baseline.md](loadtest/baseline.md), [loadtest/phase2.md](loadtest/phase2.md), [loadtest/pool.md](loadtest/pool.md), and [loadtest/after.md](loadtest/after.md).
 
 ---
 
