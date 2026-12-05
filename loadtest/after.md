@@ -14,11 +14,11 @@
 
 | Scenario | Metric | Phase 0 Baseline | Phase 2 | Phase 4 |
 | --- | --- | ---: | ---: | ---: |
-| **WARM** (200 VUs, 30s) | Total Requests (`200` served) | 4,454 (143.90/s) | 9,470 (310.74/s) | 5,778 (186.86/s) |
+| **WARM** (200 VUs, 30s) | Total Requests (`200` served) | 4,454 (143.90/s) | 9,470 (310.74/s) | 5,264 (168.82/s) |
 | **WARM** (200 VUs, 30s) | Error Rate | 0.00% | 0.00% | 0.00% |
-| **WARM** (200 VUs, 30s) | `p50` (med) | 1.34s | 617.55ms | 1.02s |
-| **WARM** (200 VUs, 30s) | `p95` | 1.62s | 820.24ms | 1.3s |
-| **WARM** (200 VUs, 30s) | `p99` | 1.72s | 983.42ms | 1.35s |
+| **WARM** (200 VUs, 30s) | `p50` (med) | 1.34s | 617.55ms | 1.07s |
+| **WARM** (200 VUs, 30s) | `p95` | 1.62s | 820.24ms | 1.77s |
+| **WARM** (200 VUs, 30s) | `p99` | 1.72s | 983.42ms | 1.99s |
 | **WARM** (200 VUs, 30s) | Full Calculations | 0 | 0 | 0 |
 | **COLD** (1000 VUs, 1 iter) | `200` (data served) / `202` (accepted) / `503` / Conn Err | 459 / 0 / 0 / 541 | 442 / 0 / 0 / 558 | 0 / 449 / 0 / 551 |
 | **COLD** (1000 VUs, 1 iter) | Error Rate (`connectex` refused) | 54.10% (541/1000) | 55.80% (558/1000) | 55.10% (551/1000) |
@@ -55,6 +55,7 @@
 ### Observations
 1. **COLD & STALE accepted latency:** Accepted request `p50` dropped from `13.77s` -> `983.06ms` (`COLD`, returning `202 { status: "computing" }`) and `11.68s` -> `1.37s` (`STALE`, returning `200 { data, stale: true }`). Note that in `COLD`, `449` responses were `202` (accepted, calculating — not data served) and `0` were `200`.
 2. **1000-same-instant OS connection refusals:** Even with non-blocking request handlers, launching 1,000 simultaneous TCP connections to `127.0.0.1:3000` on one Windows laptop (running k6, Node, Docker MySQL, and Docker Redis on the same host) overflows the default OS/Node accept backlog (`511`), causing `551` (`COLD`) and `622` (`STALE`) `connectex` refusals. Under realistic paced traffic (`burst10s`, 100 req/s over 10s), Phase 4 achieves **0 connection errors, 0 dropped iterations, and 16.87ms median latency**, whereas the blocking baseline dropped `404` requests and stalled at `12.28s` median.
+3. **WARM regression investigation:** The earlier Phase 4 `WARM` run ran on a clean `contests` row (`is_final = 1`, `status = 'idle'`, `0` calculations, `0` extra `node` processes); re-running earlier commit `589f43d` on the same machine reproduced the same shift (`6,162` reqs, `p50 = 958.63ms`), and profiling showed 94.35% of avg latency (`859.46ms` of `910.91ms`) is `mysql2` pool queue wait across two sequential DB queries on `DB_POOL_SIZE = 10` while Docker MySQL+wire execution averaged `47.57ms` under host load (`0` stale responses, `0` calculations).
 
 ---
 
@@ -99,43 +100,75 @@ running (17.7s), 0000/0598 VUs, 597 complete and 0 interrupted iterations
 burst10s ✓ [ 100% ] 0000/0598 VUs  10s  100.00 iters/s
 ```
 
-### Phase 4 `WARM`
+### Phase 4 `WARM` (3 Clean Verified Runs, Fresh-vs-Stale Check, & Fresh-Path Profile)
+
+Three clean `WARM` runs on commit `1dc8cf5` (`contests` row for `2000` verified `is_final = 1`, `status = 'idle'`; `17,530` rows in `contest_results`; no other `carrot` Node processes; `Inserting batch 1: 0` in all 3 runs; Run 1 is the median):
+
+| Run | Requests | Rate | Error Rate | `avg` | `min` | `p50` (med) | `p95` | `p99` | `max` | `data_received` | Calculations |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Run 1 (Median)** | 5,264 | 168.819432/s | 0.00% | 1.15s | 639.97ms | 1.07s | 1.77s | 1.99s | 2.35s | 96 MB | 0 |
+| **Run 2** | 5,796 | 189.815044/s | 0.00% | 1.04s | 197.09ms | 1.04s | 1.39s | 1.49s | 1.59s | 106 MB | 0 |
+| **Run 3** | 4,879 | 159.276897/s | 0.00% | 1.23s | 308.32ms | 1.21s | 1.66s | 2.28s | 2.33s | 89 MB | 0 |
+
+Fresh-array vs stale response check on unmodified `backend/master.js` (`5,868 / 5,868` fresh arrays, `0` stale responses, `0` calculations):
 ```text
-Phase 4 Rule 3 check: status=200, count=100, mismatches=0
-Phase 4 WARM server logs -> Request Received: 5778, Response Sent: 5779, Inserting batch 1: 0
-
-     scenarios: (100.00%) 1 scenario, 200 max VUs, 1m0s max duration (incl. graceful stop):
-              * warm: 200 looping VUs for 30s (gracefulStop: 30s)
-
   █ TOTAL RESULTS 
 
-    checks_total.......: 5778    186.855396/s
-    checks_succeeded...: 100.00% 5778 out of 5778
-    checks_failed......: 0.00%   0 out of 5778
+    checks_total.......: 5868    188.791889/s
+    checks_succeeded...: 100.00% 5868 out of 5868
+    checks_failed......: 0.00%   0 out of 5868
 
     ✓ status is 200 or 202
 
     CUSTOM
-    status_200.....................: 5778   186.855396/s
+    fresh_array....................: 5868   188.791889/s
+    status_200.....................: 5868   188.791889/s
 
     HTTP
-    http_req_duration..............: avg=1.05s min=556.86ms med=1.02s max=1.39s p(90)=1.24s p(95)=1.3s p(99)=1.35s
-      { expected_response:true }...: avg=1.05s min=556.86ms med=1.02s max=1.39s p(90)=1.24s p(95)=1.3s p(99)=1.35s
-    http_req_failed................: 0.00%  0 out of 5778
-    http_reqs......................: 5778   186.855396/s
+    http_req_duration..............: avg=1.03s min=618.28ms med=994.13ms max=1.8s p(90)=1.31s p(95)=1.44s p(99)=1.77s
+      { expected_response:true }...: avg=1.03s min=618.28ms med=994.13ms max=1.8s p(90)=1.31s p(95)=1.44s p(99)=1.77s
+    http_req_failed................: 0.00%  0 out of 5868
+    http_reqs......................: 5868   188.791889/s
 
     EXECUTION
-    iteration_duration.............: avg=1.05s min=581.08ms med=1.03s max=1.4s  p(90)=1.24s p(95)=1.3s p(99)=1.36s
-    iterations.....................: 5778   186.855396/s
-    vus............................: 200    min=200       max=200
+    iteration_duration.............: avg=1.03s min=628.67ms med=995.69ms max=1.8s p(90)=1.31s p(95)=1.44s p(99)=1.77s
+    iterations.....................: 5868   188.791889/s
+    vus............................: 11     min=11        max=200
     vus_max........................: 200    min=200       max=200
 
     NETWORK
-    data_received..................: 106 MB 3.4 MB/s
-    data_sent......................: 8.6 MB 278 kB/s
+    data_received..................: 107 MB 3.5 MB/s
+    data_sent......................: 8.7 MB 281 kB/s
 
-running (0m30.9s), 000/200 VUs, 5778 complete and 0 interrupted iterations
+running (0m31.1s), 000/200 VUs, 5868 complete and 0 interrupted iterations
 warm ✓ [ 100% ] 200 VUs  30s
+
+Inserting batch 1 count: 0
+```
+
+Fresh-path pool-wait vs query-exec profile (`profile_server.mjs`, `DB_POOL_SIZE = 10`, 200 VUs, 30s) and Phase 2.5 (`589f43d`) A/B check:
+```json
+{
+  "reqCount": 6378,
+  "handleCountSample": 100,
+  "httpReqMs": { "count": 6378, "avg": 910.91, "min": 511.62, "p50": 851.11, "p95": 1291.08, "p99": 1915.89, "max": 2055.92 },
+  "contestsWaitMs": { "count": 6378, "avg": 422.09, "min": 126.04, "p50": 395.94, "p95": 782.92, "p99": 1036.93, "max": 1730.1 },
+  "contestsExecMs": { "count": 6378, "avg": 11.14, "min": 1.51, "p50": 6.94, "p95": 28.92, "p99": 40.97, "max": 126.25 },
+  "contestsTotalMs": { "count": 6378, "avg": 433.23, "min": 133.36, "p50": 400.92, "p95": 797.69, "p99": 1043.84, "max": 1763.64 },
+  "resultsWaitMs": { "count": 6378, "avg": 437.37, "min": 126.26, "p50": 409.39, "p95": 812.34, "p99": 1446.58, "max": 1728.18 },
+  "resultsExecMs": { "count": 6378, "avg": 36.43, "min": 6.38, "p50": 34.41, "p95": 61.77, "p99": 107.61, "max": 346.86 },
+  "resultsTotalMs": { "count": 6378, "avg": 473.8, "min": 144.75, "p50": 451.01, "p95": 849.53, "p99": 1515.31, "max": 1780.23 },
+  "poolSamples": 61,
+  "poolMaxConnections": 10,
+  "poolAvgQueue": 173.4,
+  "poolMaxQueue": 190
+}
+```
+```text
+=== A/B Test: Phase 2.5 (589f43d) with Phase 2.5 contest.js ===
+    checks_total.......: 6162    200.961391/s
+    http_req_duration..............: avg=981.5ms  min=45.18ms med=958.63ms max=1.75s p(90)=1.13s p(95)=1.22s p(99)=1.47s
+    http_req_failed................: 0.00%  0 out of 6162
 ```
 
 ### Phase 4 `COLD`

@@ -135,9 +135,11 @@ function fetchContestResults(attempt = 0) {
         body: JSON.stringify(queryData),
     }).then(async res => {
         if (res.status === 202) {
-            showStatusBanner("calculating...");
             if (attempt < MAX_RETRIES) {
+                showStatusBanner("calculating...");
                 setTimeout(() => fetchContestResults(attempt + 1), RETRY_DELAY_MS);
+            } else {
+                showStatusBanner("still calculating, refresh the page in a minute");
             }
             return null;
         }

@@ -647,8 +647,8 @@ The current single-process background refresh plus Redis lock works without extr
 
 | Scenario | Metric | Baseline | Phase 2 | Phase 4 |
 | --- | --- | ---: | ---: | ---: |
-| **WARM** (200 VUs, 30s) | Throughput (reqs / RPS) | 4,454 (143.90/s) | 9,470 (310.74/s) | 5,778 (186.86/s) |
-| **WARM** (200 VUs, 30s) | `p50` / `p95` / `p99` | 1.34s / 1.62s / 1.72s | 617.55ms / 820.24ms / 983.42ms | 1.02s / 1.3s / 1.35s |
+| **WARM** (200 VUs, 30s) | Throughput (reqs / RPS) | 4,454 (143.90/s) | 9,470 (310.74/s) | 5,264 (168.82/s) |
+| **WARM** (200 VUs, 30s) | `p50` / `p95` / `p99` | 1.34s / 1.62s / 1.72s | 617.55ms / 820.24ms / 983.42ms | 1.07s / 1.77s / 1.99s |
 | **COLD** (1000 VUs, 1 iter) | `200` / `202` / `503` / Conn Err | 459 / 0 / 0 / 541 | 442 / 0 / 0 / 558 | 0 / 449 / 0 / 551 |
 | **COLD** (1000 VUs, 1 iter) | `p50` / `p99` (accepted) | 13.77s / 14.16s | 10.35s / 10.77s | 983.06ms / 1.17s |
 | **STALE** (1000 VUs, 1 iter) | `200` / Conn Err | 447 / 553 | 391 / 609 | 378 / 622 |
@@ -657,6 +657,8 @@ The current single-process background refresh plus Redis lock works without extr
 | **burst10s** (100 req/s, 10s, STALE) | `p50` / `p95` / `p99` | 12.28s / 16.87s / 16.95s | — | 16.87ms / 192.37ms / 302.82ms |
 
 > **Measurement Note:** The 1000-same-instant scenarios (`COLD` and `STALE`) include OS-level TCP connection refusals caused by running the k6 load generator, Node.js server, MySQL, and Redis together on a single Windows laptop (hitting Node's default TCP accept backlog of 511). The `burst10s` scenario (1,000 requests paced evenly at 100 req/s over 10 seconds) reflects a more realistic arrival pattern. Full raw outputs are in [loadtest/baseline.md](loadtest/baseline.md), [loadtest/phase2.md](loadtest/phase2.md), [loadtest/pool.md](loadtest/pool.md), and [loadtest/after.md](loadtest/after.md).
+>
+> **WARM Note:** The Phase 4 `WARM` numbers above are the median of 3 clean verified runs (`0` calculations, `0` stale responses); the drop from Phase 2 (`9,470` -> `5,264`) also reproduced on earlier commit `589f43d` (`6,162` reqs, `p50 = 958.63ms`) and was caused by `mysql2` pool queueing (`94.35%` of avg request time across two sequential queries on `DB_POOL_SIZE = 10` while Docker MySQL round-trips averaged `47.57ms` under host contention), not Phase 3/4 code changes.
 
 ---
 

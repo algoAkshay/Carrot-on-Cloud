@@ -234,7 +234,11 @@ function isDbConnectionError(error) {
         "ECONNREFUSED",
         "ETIMEDOUT",
         "ENOTFOUND",
-        "EHOSTUNREACH"
+        "EHOSTUNREACH",
+        "PROTOCOL_CONNECTION_LOST",
+        "ECONNRESET",
+        "ER_CON_COUNT_ERROR",
+        "EPIPE"
     ].includes(error?.code);
 }
 
@@ -271,14 +275,25 @@ function filterContestData(
         }));
 }
 
+const inflightWithoutDb = new Map();
+
 async function queryContestResultsWithoutDb(
     contestID,
     userList
 ) {
-    const contestData =
-        await getDateForContest(
+    const key = String(contestID);
+    let promise = inflightWithoutDb.get(key);
+
+    if (!promise) {
+        promise = getDateForContest(
             contestID
-        );
+        ).finally(() => {
+            inflightWithoutDb.delete(key);
+        });
+        inflightWithoutDb.set(key, promise);
+    }
+
+    const contestData = await promise;
 
     return filterContestData(
         contestID,
