@@ -611,6 +611,31 @@ Batching reduces database round trips and allows results to be persisted efficie
 
 ---
 
+## 🔄 Design Evolution
+
+### Blocking lock-wait → Non-blocking refresh with stale reads
+
+In the initial design, when a contest snapshot was missing or older than 5 minutes, incoming requests acquired a per-contest Redis lock (`lock:contest:<contestId>`) and non-owners polled Redis every 1 second inside `waitForContestLock` until the refresh finished. During concurrent traffic spikes (such as 1,000 clients opening standings simultaneously), holding hundreds of HTTP sockets open while waiting on Codeforces API calls and batched MySQL writes filled the TCP accept backlog and caused connection failures.
+
+To eliminate request-path blocking:
+- **Metadata lookup (`contests`):** Freshness is checked via a single primary-key lookup on `contests` instead of running `MAX(updated_at)` / `MIN(is_final)` aggregates across all rows of `contest_results`.
+- **Stale reads (`200 { data, stale: true }`):** When cached data exists but is older than 5 minutes, `POST /contest` triggers at most one background refresh (coordinated by the Redis lock, or an in-process `Set` if Redis is unavailable) and immediately returns the existing cached rows with `stale: true`.
+- **Cold misses (`202 { status: "computing" }`):** When no snapshot exists yet, `POST /contest` triggers the background refresh once and immediately returns `202 { status: "computing" }`. The Chrome extension displays `calculating...` and retries every 3 seconds (up to 10 times).
+
+### Failure backoff
+
+If a background refresh fails (for example due to an invalid contest ID or Codeforces API error), `contests.status` is marked `'failed'` without overwriting `refreshed_at`, while `last_attempt_at` records when the attempt began. Requests arriving within 60 seconds of a failed attempt skip triggering another Codeforces API call:
+- If no prior cached snapshot exists, the API returns `503 { status: "failed", retryAfterSeconds }` and the extension displays `temporarily unavailable`.
+- If a prior cached snapshot exists, it is still served immediately with `stale: true`.
+
+### When a job queue or scheduled refresh becomes necessary
+
+The current single-process background refresh plus Redis lock works without extra infrastructure while calculation time is small (~97 ms FFT calculation for 17,530 participants) and one API process serves traffic. You would introduce:
+- **A dedicated job queue and worker pool (e.g., BullMQ/RabbitMQ)** when running multiple API replicas that need durable retries, dead-letter handling, cross-contest concurrency limits, or full process isolation so background work cannot lose state on restarts or contend with HTTP event-loop latency.
+- **A scheduled refresh (cron/periodic poller for active contests)** when even first-hit `202` / stale responses during live contests are unacceptable and active rounds should be pre-warmed on a fixed cadence.
+
+---
+
 ## 📁 Project Structure
 
 ```text

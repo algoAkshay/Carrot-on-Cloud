@@ -19,10 +19,11 @@ async function sleep(ms) {
 export async function pushContestData(contestId) {
     await pool.execute(
         `
-            INSERT INTO contests (contest_id, status)
-            VALUES (?, 'computing')
+            INSERT INTO contests (contest_id, status, last_attempt_at)
+            VALUES (?, 'computing', NOW())
             ON DUPLICATE KEY UPDATE
-                status = 'computing'
+                status          = 'computing',
+                last_attempt_at = NOW()
         `,
         [contestId]
     );
@@ -152,7 +153,10 @@ async function contestNeedsRefresh(contestId) {
                 SELECT
                     is_final,
                     refreshed_at,
-                    TIMESTAMPDIFF(SECOND, refreshed_at, NOW()) AS age_seconds
+                    status,
+                    last_attempt_at,
+                    TIMESTAMPDIFF(SECOND, refreshed_at, NOW()) AS age_seconds,
+                    TIMESTAMPDIFF(SECOND, last_attempt_at, NOW()) AS attempt_age_seconds
                 FROM contests
                 WHERE contest_id = ?
             `,
@@ -161,28 +165,68 @@ async function contestNeedsRefresh(contestId) {
 
     // No cached result exists yet.
     if (rows.length === 0) {
-        return true;
+        return {
+            needsRefresh: true,
+            hasData: false,
+            inFailureBackoff: false,
+            retryAfterSeconds: 0
+        };
     }
 
     const {
         is_final: isFinal,
         refreshed_at: refreshedAt,
-        age_seconds: ageSeconds
+        status,
+        last_attempt_at: lastAttemptAt,
+        age_seconds: ageSeconds,
+        attempt_age_seconds: attemptAgeSeconds
     } = rows[0];
+
+    const hasData =
+        refreshedAt != null;
 
     // Once final data is stored, reuse it permanently.
     if (Boolean(isFinal)) {
-        return false;
+        return {
+            needsRefresh: false,
+            hasData,
+            inFailureBackoff: false,
+            retryAfterSeconds: 0
+        };
     }
 
-    if (!refreshedAt || ageSeconds == null) {
-        return true;
+    if (
+        status === "failed"
+        && lastAttemptAt != null
+        && attemptAgeSeconds != null
+        && attemptAgeSeconds < 60
+    ) {
+        return {
+            needsRefresh: false,
+            hasData,
+            inFailureBackoff: true,
+            retryAfterSeconds: Math.max(1, 60 - attemptAgeSeconds)
+        };
+    }
+
+    if (!hasData || ageSeconds == null) {
+        return {
+            needsRefresh: true,
+            hasData: false,
+            inFailureBackoff: false,
+            retryAfterSeconds: 0
+        };
     }
 
     const fiveMinutesSeconds =
         5 * 60;
 
-    return ageSeconds > fiveMinutesSeconds;
+    return {
+        needsRefresh: ageSeconds > fiveMinutesSeconds,
+        hasData: true,
+        inFailureBackoff: false,
+        retryAfterSeconds: 0
+    };
 }
 
 function isDbConnectionError(error) {
@@ -316,204 +360,57 @@ async function releaseContestLock(
     }
 }
 
-async function waitForContestLock(
-    lockKey
+const refreshingContests = new Set();
+
+function triggerBackgroundRefresh(
+    contestId,
+    lockKey,
+    owner
 ) {
-    while (true) {
-        // If Redis dies while we're waiting,
-        // stop waiting and let the caller recover.
-        if (!isRedisAvailable()) {
-            return;
-        }
-
-        try {
-            const exists =
-                await redis.exists(
-                    lockKey
+    if (refreshingContests.has(contestId)) {
+        if (owner) {
+            releaseContestLock(lockKey, owner).catch(error => {
+                console.error(
+                    `Failed to release lock for contest ${contestId}:`,
+                    error?.message ?? error
                 );
+            });
+        }
+        return;
+    }
 
-            if (!exists) {
-                return;
-            }
+    refreshingContests.add(contestId);
+
+    (async () => {
+        try {
+            await pushContestData(contestId);
         } catch (error) {
             console.error(
-                "Redis lock wait failed:",
-                error.message
-            );
-
-            return;
-        }
-
-        await sleep(1000);
-    }
-}
-
-async function refreshContestIfNeeded(
-    contestID
-) {
-    if (
-        !(await contestNeedsRefresh(
-            contestID
-        ))
-    ) {
-        return;
-    }
-
-    const lockKey =
-        `lock:contest:${contestID}`;
-
-    const firstAttempt =
-        await tryAcquireContestLock(
-            lockKey
-        );
-
-    /*
-     * Redis unavailable:
-     *
-     * Continue without distributed locking.
-     * Worst case: two requests compute the same contest.
-     *
-     * Better than making the whole endpoint unavailable.
-     */
-    if (
-        firstAttempt.status
-        === "unavailable"
-    ) {
-        console.log(
-            `Redis unavailable; calculating contest ${contestID} without distributed lock`
-        );
-
-        await pushContestData(
-            contestID
-        );
-
-        return;
-    }
-
-    /*
-     * We acquired the lock.
-     */
-    if (
-        firstAttempt.status
-        === "acquired"
-    ) {
-        try {
-            await pushContestData(
-                contestID
+                `Background refresh failed for contest ${contestId}:`,
+                error?.stack ?? error?.message ?? error
             );
         } finally {
-            await releaseContestLock(
-                lockKey,
-                firstAttempt.owner
-            );
+            refreshingContests.delete(contestId);
+            if (owner) {
+                try {
+                    await releaseContestLock(
+                        lockKey,
+                        owner
+                    );
+                } catch (releaseError) {
+                    console.error(
+                        `Redis lock release error for contest ${contestId}:`,
+                        releaseError?.message ?? releaseError
+                    );
+                }
+            }
         }
-
-        return;
-    }
-
-    /*
-     * Another request owns the lock.
-     */
-    await waitForContestLock(
-        lockKey
-    );
-
-    /*
-     * IMPORTANT:
-     *
-     * A missing lock does not necessarily mean the
-     * first worker successfully stored the result.
-     *
-     * It could have:
-     * - crashed
-     * - thrown an error
-     * - lost Redis
-     * - exceeded the TTL
-     *
-     * Therefore check MySQL again.
-     */
-    if (
-        !(await contestNeedsRefresh(
-            contestID
-        ))
-    ) {
-        return;
-    }
-
-    /*
-     * Still stale.
-     * Try to become the next worker.
-     */
-    const retryAttempt =
-        await tryAcquireContestLock(
-            lockKey
+    })().catch(error => {
+        console.error(
+            `Unexpected background refresh error for contest ${contestId}:`,
+            error?.stack ?? error?.message ?? error
         );
-
-    if (
-        retryAttempt.status
-        === "unavailable"
-    ) {
-        console.log(
-            `Redis unavailable after waiting; recalculating contest ${contestID} without distributed lock`
-        );
-
-        await pushContestData(
-            contestID
-        );
-
-        return;
-    }
-
-    if (
-        retryAttempt.status
-        === "busy"
-    ) {
-        /*
-         * Another worker acquired the lock between
-         * our DB check and retry.
-         *
-         * Wait for it once more.
-         */
-        await waitForContestLock(
-            lockKey
-        );
-
-        /*
-         * Re-check one last time.
-         *
-         * If it is STILL stale after another worker
-         * was given a chance, calculate directly.
-         *
-         * This avoids returning empty/stale data if
-         * the second worker also fails.
-         */
-        if (
-            await contestNeedsRefresh(
-                contestID
-            )
-        ) {
-            console.log(
-                `Contest ${contestID} is still stale after waiting; recalculating`
-            );
-
-            await pushContestData(
-                contestID
-            );
-        }
-
-        return;
-    }
-
-    try {
-        await pushContestData(
-            contestID
-        );
-    } finally {
-        await releaseContestLock(
-            lockKey,
-            retryAttempt.owner
-        );
-    }
+    });
 }
 
 export async function queryContestResults(
@@ -524,13 +421,66 @@ export async function queryContestResults(
         !userList
         || userList.length === 0
     ) {
-        return [];
+        return {
+            status: 200,
+            body: []
+        };
     }
 
     try {
-        await refreshContestIfNeeded(
-            contestID
-        );
+        const refreshState =
+            await contestNeedsRefresh(
+                contestID
+            );
+
+        if (refreshState.needsRefresh) {
+            const lockKey =
+                `lock:contest:${contestID}`;
+
+            const lockAttempt =
+                await tryAcquireContestLock(
+                    lockKey
+                );
+
+            if (lockAttempt.status === "acquired") {
+                triggerBackgroundRefresh(
+                    contestID,
+                    lockKey,
+                    lockAttempt.owner
+                );
+            } else if (lockAttempt.status === "unavailable") {
+                if (!refreshingContests.has(contestID)) {
+                    console.log(
+                        `Redis unavailable; refreshing contest ${contestID} in background without distributed lock`
+                    );
+
+                    triggerBackgroundRefresh(
+                        contestID,
+                        lockKey,
+                        null
+                    );
+                }
+            }
+        }
+
+        if (!refreshState.hasData) {
+            if (refreshState.inFailureBackoff) {
+                return {
+                    status: 503,
+                    body: {
+                        status: "failed",
+                        retryAfterSeconds: refreshState.retryAfterSeconds
+                    }
+                };
+            }
+
+            return {
+                status: 202,
+                body: {
+                    status: "computing"
+                }
+            };
+        }
 
         const placeholders =
             userList
@@ -553,7 +503,20 @@ export async function queryContestResults(
                 ]
             );
 
-        return rows;
+        if (refreshState.needsRefresh || refreshState.inFailureBackoff) {
+            return {
+                status: 200,
+                body: {
+                    data: rows,
+                    stale: true
+                }
+            };
+        }
+
+        return {
+            status: 200,
+            body: rows
+        };
     } catch (error) {
         if (
             isDbConnectionError(
@@ -565,10 +528,16 @@ export async function queryContestResults(
                 error.code
             );
 
-            return await queryContestResultsWithoutDb(
-                contestID,
-                userList
-            );
+            const rows =
+                await queryContestResultsWithoutDb(
+                    contestID,
+                    userList
+                );
+
+            return {
+                status: 200,
+                body: rows
+            };
         }
 
         console.log(

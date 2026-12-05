@@ -39,8 +39,8 @@ app.post("/contest", contestLimiter, async (req, res) => {
             .map(u => String(u).trim())
             .filter(Boolean);
 
-        const data = await queryContestResults(contestId, userList);
-        res.json(data);
+        const result = await queryContestResults(contestId, userList);
+        res.status(result.status).json(result.body);
     } catch (error) {
         console.log("FULL ERROR:", error);
         res.status(500).json({ error: "Internal server error" });

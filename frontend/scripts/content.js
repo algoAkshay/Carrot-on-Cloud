@@ -103,26 +103,68 @@ function updatePage(res){
 }
 
 const apiURL = `${globalThis.CARROT_CONFIG.API_BASE_URL}/contest`;
+const MAX_RETRIES = 10;
+const RETRY_DELAY_MS = 3000;
 
-if (contestId > 0 && queryData.userList.length > 0) {
-    fetch(apiURL,{
-        method:"POST",
+function showStatusBanner(message) {
+    const standingsTable = document.querySelector(".standings");
+    if (!standingsTable || !standingsTable.parentNode) {
+        return;
+    }
+
+    let banner = document.querySelector(".carrot-status-banner");
+    if (!banner) {
+        banner = document.createElement("div");
+        banner.className = "carrot-status-banner";
+        banner.style.cssText = "margin-bottom:6px;font-size:12px;font-weight:bold;color:#555;";
+        standingsTable.parentNode.insertBefore(banner, standingsTable);
+    }
+    banner.textContent = message;
+}
+
+function removeStatusBanner() {
+    document.querySelector(".carrot-status-banner")?.remove();
+}
+
+function fetchContestResults(attempt = 0) {
+    fetch(apiURL, {
+        method: "POST",
         headers: {
-            'Content-Type': 'application/json', // Indicate the content type
+            "Content-Type": "application/json", // Indicate the content type
         },
-        body:JSON.stringify(queryData),
+        body: JSON.stringify(queryData),
     }).then(async res => {
+        if (res.status === 202) {
+            showStatusBanner("calculating...");
+            if (attempt < MAX_RETRIES) {
+                setTimeout(() => fetchContestResults(attempt + 1), RETRY_DELAY_MS);
+            }
+            return null;
+        }
+        if (res.status === 503) {
+            showStatusBanner("temporarily unavailable");
+            return null;
+        }
         if (!res.ok) {
             throw new Error(`Backend returned ${res.status}`);
         }
         return res.json();
-    }).then((res)=> {
-        if (!Array.isArray(res)) {
+    }).then((res) => {
+        if (res === null) {
+            return;
+        }
+        const rows = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : null);
+        if (!rows) {
             throw new Error("Backend response is not a list");
         }
-        updatePage(res);
-    }) .catch(error => {
+        removeStatusBanner();
+        updatePage(rows);
+    }).catch(error => {
         console.error('Error fetching data:', error); // Handle network errors
     });
+}
+
+if (contestId > 0 && queryData.userList.length > 0) {
+    fetchContestResults();
 }
 

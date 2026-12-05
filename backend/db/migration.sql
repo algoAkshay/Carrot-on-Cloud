@@ -11,12 +11,29 @@ CREATE TABLE IF NOT EXISTS rating_import
 
 CREATE TABLE IF NOT EXISTS contests
 (
-    contest_id   INT                                                NOT NULL PRIMARY KEY,
-    phase        VARCHAR(20)                                        NULL,
-    is_final     TINYINT(1) DEFAULT 0                               NOT NULL,
-    refreshed_at TIMESTAMP                                          NULL,
-    status       ENUM ('idle', 'computing', 'failed') DEFAULT 'idle' NOT NULL
+    contest_id      INT                                                NOT NULL PRIMARY KEY,
+    phase           VARCHAR(20)                                        NULL,
+    is_final        TINYINT(1) DEFAULT 0                               NOT NULL,
+    refreshed_at    TIMESTAMP                                          NULL,
+    last_attempt_at TIMESTAMP                                          NULL,
+    status          ENUM ('idle', 'computing', 'failed') DEFAULT 'idle' NOT NULL
 );
+
+SET @has_last_attempt_at := (
+    SELECT COUNT(*)
+    FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'contests'
+      AND COLUMN_NAME = 'last_attempt_at'
+);
+SET @add_last_attempt_sql := IF(
+    @has_last_attempt_at = 0,
+    'ALTER TABLE contests ADD COLUMN last_attempt_at TIMESTAMP NULL AFTER refreshed_at',
+    'SELECT 1'
+);
+PREPARE stmt FROM @add_last_attempt_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 INSERT IGNORE INTO contests (contest_id, phase, is_final, refreshed_at, status)
 SELECT
