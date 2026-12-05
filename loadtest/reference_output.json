@@ -1,0 +1,1002 @@
+[
+  {
+    "contest_id": 2000,
+    "handle": "_beryl_",
+    "performance": "960",
+    "delta": "-105",
+    "rating": 1458,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "_cooler_",
+    "performance": "1442",
+    "delta": "57",
+    "rating": 1244,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "_costheta__",
+    "performance": "1027",
+    "delta": "-46",
+    "rating": 1216,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "23caobolsp",
+    "performance": "781",
+    "delta": "-44",
+    "rating": 962,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "aadarsh_.ram",
+    "performance": "855",
+    "delta": "-29",
+    "rating": 971,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "AbdallahMahmoud",
+    "performance": "1250",
+    "delta": "-33",
+    "rating": 1384,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "ahmed99125",
+    "performance": "1504",
+    "delta": "40",
+    "rating": 1362,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Akash_V",
+    "performance": "1346",
+    "delta": "21",
+    "rating": 1271,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "amit_roy",
+    "performance": "1088",
+    "delta": "-42",
+    "rating": 1260,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "AnkitAgrawal_",
+    "performance": "1099",
+    "delta": "79",
+    "rating": 845,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "arnavwinner",
+    "performance": "1077",
+    "delta": "-86",
+    "rating": 1463,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "ashank_22",
+    "performance": "1187",
+    "delta": "7",
+    "rating": 1161,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "ashutosh_999",
+    "performance": "1206",
+    "delta": "-43",
+    "rating": 1383,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "avinesh22",
+    "performance": "1019",
+    "delta": "10",
+    "rating": 985,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Badranium",
+    "performance": "1092",
+    "delta": "-82",
+    "rating": 1457,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "BananaBrain",
+    "performance": "1216",
+    "delta": "8",
+    "rating": 1187,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "beautifulworld",
+    "performance": "1050",
+    "delta": "-78",
+    "rating": 1395,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "bestestgrammar",
+    "performance": "1261",
+    "delta": "70",
+    "rating": 1027,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "bhavan04",
+    "performance": "655",
+    "delta": "40",
+    "rating": 530,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Bilal_Alasha",
+    "performance": "671",
+    "delta": "-21",
+    "rating": 754,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Boltghostkartik",
+    "performance": "789",
+    "delta": "-57",
+    "rating": 1036,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "bruhumma",
+    "performance": "1511",
+    "delta": "85",
+    "rating": 1221,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Captain__crack__sparrow",
+    "performance": "745",
+    "delta": "-61",
+    "rating": 1010,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Cebrayil09",
+    "performance": "1004",
+    "delta": "-40",
+    "rating": 1168,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Champ28",
+    "performance": "1948",
+    "delta": "160",
+    "rating": 1385,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "codaaaaar101",
+    "performance": "956",
+    "delta": "-37",
+    "rating": 1107,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Coder3103",
+    "performance": "953",
+    "delta": "7",
+    "rating": 927,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Codexadi",
+    "performance": "408",
+    "delta": "-75",
+    "rating": 793,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "confirgante",
+    "performance": "838",
+    "delta": "-81",
+    "rating": 1210,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "cyno",
+    "performance": "1271",
+    "delta": "48",
+    "rating": 1103,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "deekshith_17",
+    "performance": "934",
+    "delta": "-59",
+    "rating": 1187,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "desolved_account",
+    "performance": "1467",
+    "delta": "52",
+    "rating": 1283,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "DivSethCoder",
+    "performance": "1118",
+    "delta": "-6",
+    "rating": 1140,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "dsj232zxx",
+    "performance": "985",
+    "delta": "-39",
+    "rating": 1146,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "eliya21",
+    "performance": "901",
+    "delta": "-9",
+    "rating": 935,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "gapbyam",
+    "performance": "1472",
+    "delta": "22",
+    "rating": 1392,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Garvit_Khedar",
+    "performance": "736",
+    "delta": "-94",
+    "rating": 1195,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "gyoseon123",
+    "performance": "1405",
+    "delta": "-32",
+    "rating": 1536,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:22.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "HemangSinghal",
+    "performance": "1108",
+    "delta": "31",
+    "rating": 1002,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "hitanshu0729",
+    "performance": "1555",
+    "delta": "12",
+    "rating": 1511,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Hungtranowo",
+    "performance": "635",
+    "delta": "-51",
+    "rating": 855,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "IamHereForFun",
+    "performance": "1012",
+    "delta": "-100",
+    "rating": 1475,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "ilovemoloko123",
+    "performance": "1395",
+    "delta": "21",
+    "rating": 1318,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Iravelan",
+    "performance": "-38",
+    "delta": "-112",
+    "rating": 987,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "J-K",
+    "performance": "1021",
+    "delta": "5",
+    "rating": 1005,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "jindalaj15akshat2002",
+    "performance": "785",
+    "delta": "-18",
+    "rating": 852,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "jobin491",
+    "performance": "1268",
+    "delta": "23",
+    "rating": 1185,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "K0DEL",
+    "performance": "1409",
+    "delta": "15",
+    "rating": 1353,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Kartikvats",
+    "performance": "1219",
+    "delta": "86",
+    "rating": 938,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "khalidSaad123",
+    "performance": "808",
+    "delta": "20",
+    "rating": 742,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "khiarih532002",
+    "performance": "728",
+    "delta": "30",
+    "rating": 630,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "LOLMES",
+    "performance": "806",
+    "delta": "-32",
+    "rating": 937,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Lucifer__2002",
+    "performance": "595",
+    "delta": "-90",
+    "rating": 1056,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Lumino",
+    "performance": "1197",
+    "delta": "-24",
+    "rating": 1296,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Maheswari28",
+    "performance": "903",
+    "delta": "-24",
+    "rating": 998,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "MeiVinEight",
+    "performance": "1197",
+    "delta": "-47",
+    "rating": 1390,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "mihiking",
+    "performance": "1594",
+    "delta": "92",
+    "rating": 1277,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "mohdaman892",
+    "performance": "931",
+    "delta": "-23",
+    "rating": 1024,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "mr.itmo",
+    "performance": "1024",
+    "delta": "-42",
+    "rating": 1197,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Muhammadaziz",
+    "performance": "1345",
+    "delta": "50",
+    "rating": 1169,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "muskan05gupta",
+    "performance": "1629",
+    "delta": "62",
+    "rating": 1408,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Naman_g17",
+    "performance": "1404",
+    "delta": "7",
+    "rating": 1379,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "nan888",
+    "performance": "892",
+    "delta": "-58",
+    "rating": 1140,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Naveen_munavath",
+    "performance": "1133",
+    "delta": "-28",
+    "rating": 1245,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "nayan0413",
+    "performance": "1239",
+    "delta": "50",
+    "rating": 1068,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Nikki09",
+    "performance": "1014",
+    "delta": "-63",
+    "rating": 1284,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Nikolas",
+    "performance": "657",
+    "delta": "-63",
+    "rating": 942,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "No-result",
+    "performance": "747",
+    "delta": "-53",
+    "rating": 974,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "orangejacket",
+    "performance": "1502",
+    "delta": "-1",
+    "rating": 1507,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "pavankumarc2",
+    "performance": "-38",
+    "delta": "-102",
+    "rating": 852,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Praneeth288",
+    "performance": "682",
+    "delta": "-42",
+    "rating": 858,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "ps.75",
+    "performance": "698",
+    "delta": "-59",
+    "rating": 959,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "QKnot",
+    "performance": "692",
+    "delta": "-47",
+    "rating": 891,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "rainy",
+    "performance": "838",
+    "delta": "-123",
+    "rating": 1467,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Raj_410",
+    "performance": "933",
+    "delta": "-47",
+    "rating": 1127,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "rajhritu06",
+    "performance": "895",
+    "delta": "-16",
+    "rating": 956,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "rajpraveen28",
+    "performance": "855",
+    "delta": "-32",
+    "rating": 985,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "rohiyno",
+    "performance": "1084",
+    "delta": "53",
+    "rating": 907,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "sagaranand",
+    "performance": "1284",
+    "delta": "51",
+    "rating": 1106,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Sandy_malz",
+    "performance": "1213",
+    "delta": "-4",
+    "rating": 1231,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "shahadat_hasan",
+    "performance": "478",
+    "delta": "-76",
+    "rating": 857,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Shaykat_The_Failure",
+    "performance": "1457",
+    "delta": "-17",
+    "rating": 1525,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:22.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Shiro01",
+    "performance": "899",
+    "delta": "-22",
+    "rating": 987,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "shubham_jaiswar_43",
+    "performance": "1337",
+    "delta": "-3",
+    "rating": 1351,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "singh_stark",
+    "performance": "824",
+    "delta": "-91",
+    "rating": 1254,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "SRINIJA_PULLIPUDI",
+    "performance": "429",
+    "delta": "-52",
+    "rating": 661,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "SRUJAN-23",
+    "performance": "1280",
+    "delta": "-70",
+    "rating": 1580,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:22.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Swagat_19",
+    "performance": "1216",
+    "delta": "-76",
+    "rating": 1546,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:22.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "syntax2503",
+    "performance": "1205",
+    "delta": "14",
+    "rating": 1155,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Tariful_3.0",
+    "performance": "832",
+    "delta": "-30",
+    "rating": 951,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "TCS_Bhediya",
+    "performance": "895",
+    "delta": "-36",
+    "rating": 1042,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:24.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "thedecoderyadav020",
+    "performance": "982",
+    "delta": "44",
+    "rating": 835,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "tuantaizzz",
+    "performance": "1294",
+    "delta": "11",
+    "rating": 1254,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "VaibhavRai10",
+    "performance": "1387",
+    "delta": "-10",
+    "rating": 1428,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "vinayak_1377",
+    "performance": "1126",
+    "delta": "-63",
+    "rating": 1392,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "wannabeagoodcoder",
+    "performance": "1544",
+    "delta": "70",
+    "rating": 1301,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "XUNRANA",
+    "performance": "1597",
+    "delta": "66",
+    "rating": 1362,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "yanitsharma",
+    "performance": "714",
+    "delta": "26",
+    "rating": 630,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:25.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "Yash_2310",
+    "performance": "1316",
+    "delta": "7",
+    "rating": 1291,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:23.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  },
+  {
+    "contest_id": 2000,
+    "handle": "yashkale_alt",
+    "performance": "1431",
+    "delta": "-37",
+    "rating": 1580,
+    "is_final": 1,
+    "created_at": "2026-12-05T01:24:22.000Z",
+    "updated_at": "2026-12-05T01:24:25.000Z"
+  }
+]
