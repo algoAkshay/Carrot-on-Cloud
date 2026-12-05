@@ -292,3 +292,65 @@ Phase 4 burst10s server logs -> Request Received: 1000, Response Sent: 1000, Ins
 running (10.0s), 0000/0200 VUs, 1000 complete and 0 interrupted iterations
 burst10s ✓ [ 100% ] 0000/0200 VUs  10s  100.00 iters/s
 ```
+
+---
+
+## 4. Phase 6 Fair A/B Comparison (`WARM`, Same Session, Interleaved `A, B, C`)
+
+### Test Setup & Verification
+- **Order:** `A, B, C, A, B, C, A, B, C` (200 VUs, 30s constant, `contestId = 2000` finalized with `is_final = 1`, `status = 'idle'`, `17,530` rows in `contest_results`, `DB_POOL_SIZE = 10`, `RATE_LIMIT_MAX = 1000000`).
+- **Versions:**
+  - `A`: Phase 5 commit (`f090a9a`)
+  - `B`: Phase 6 (`finalContests` in-process `Set`)
+  - `C`: Phase 2.5 commit (`589f43d`)
+- **Functional Verification:**
+  - Rule 3 (`loadtest/reference_output.json`): `status = 200, count = 100, mismatches = 0`.
+  - Query counter (`2000` finalized): request 1 ran `1` `contests` query; next `10` requests ran **`0`** additional `contests` queries (`11` `contest_results` queries total).
+  - Query counter (`is_final = 0` on `2292`): `5 / 5` requests queried `contests` (`0` added to Set); `is_final = 1` with `refreshed_at = NULL`: `3 / 3` requests queried `contests` (`0` added to Set).
+
+### Median Summary by Version
+
+| Version | Median Run | Requests | RPS | `p50` (med) | `p95` | `p99` | Calculations |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **A (`f090a9a`, Phase 5)** | Run 1 | 8,719 | 285.21/s | 686.19ms | 853.52ms | 919.24ms | 0 |
+| **B (Phase 6 `finalContests`)** | Run 2 | **10,137** | **333.39/s** | **575.06ms** | **770.85ms** | 934.76ms | 0 |
+| **C (`589f43d`, Phase 2.5)** | Run 6 | 9,398 | 308.80/s | 621.87ms | 781.41ms | 945.68ms | 0 |
+
+### All 9 Interleaved Runs
+
+| Run | Version | Requests | RPS | Error Rate | `p50` (med) | `p95` | `p99` | Calculations |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | A (`f090a9a`) | 8,719 | 285.213583/s | 0.00% | 686.19ms | 853.52ms | 919.24ms | 0 |
+| 2 | B (Phase 6) | 10,137 | 333.386134/s | 0.00% | 575.06ms | 770.85ms | 934.76ms | 0 |
+| 3 | C (`589f43d`) | 9,600 | 315.813242/s | 0.00% | 609.64ms | 786.67ms | 908.44ms | 0 |
+| 4 | A (`f090a9a`) | 8,312 | 273.238545/s | 0.00% | 697.68ms | 983.76ms | 1.04s | 0 |
+| 5 | B (Phase 6) | 10,821 | 355.839503/s | 0.00% | 539.04ms | 663.96ms | 846.98ms | 0 |
+| 6 | C (`589f43d`) | 9,398 | 308.795679/s | 0.00% | 621.87ms | 781.41ms | 945.68ms | 0 |
+| 7 | A (`f090a9a`) | 9,521 | 311.913888/s | 0.00% | 620.7ms | 802.34ms | 903.18ms | 0 |
+| 8 | B (Phase 6) | 10,011 | 329.722482/s | 0.00% | 585.18ms | 766.39ms | 926.34ms | 0 |
+| 9 | C (`589f43d`) | 9,021 | 295.760507/s | 0.00% | 652.18ms | 844.33ms | 951.25ms | 0 |
+
+### Raw Median k6 Outputs (Runs 1, 2, 6)
+
+```text
+==================== Run 1/9: A (Phase 5 f090a9a) — Median ====================
+    checks_total.......: 8719    285.213583/s
+    http_req_duration..............: avg=692.87ms min=444.12ms med=686.19ms max=1.01s p(90)=810.15ms p(95)=853.52ms p(99)=919.24ms
+    http_req_failed................: 0.00%  0 out of 8719
+    http_reqs......................: 8719   285.213583/s
+    data_received..................: 160 MB 5.2 MB/s
+
+==================== Run 2/9: B (Phase 6 cache) — Median ====================
+    checks_total.......: 10137   333.386134/s
+    http_req_duration..............: avg=594.22ms min=400.76ms med=575.06ms max=1.17s p(90)=718.33ms p(95)=770.85ms p(99)=934.76ms
+    http_req_failed................: 0.00%  0 out of 10137
+    http_reqs......................: 10137  333.386134/s
+    data_received..................: 186 MB 6.1 MB/s
+
+==================== Run 6/9: C (Phase 2.5 589f43d) — Median ====================
+    checks_total.......: 9398    308.795679/s
+    http_req_duration..............: avg=641.79ms min=403.13ms med=621.87ms max=1s    p(90)=733.22ms p(95)=781.41ms p(99)=945.68ms
+    http_req_failed................: 0.00%  0 out of 9398
+    http_reqs......................: 9398   308.795679/s
+    data_received..................: 172 MB 5.7 MB/s
+```

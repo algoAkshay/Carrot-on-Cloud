@@ -146,7 +146,21 @@ export async function pushContestData(contestId) {
     }
 }
 
+// Final contests never revert or change, so entries need no invalidation and cannot go stale even across multiple server instances.
+const finalContests = new Set();
+
 async function contestNeedsRefresh(contestId) {
+    const cacheKey = String(contestId);
+
+    if (finalContests.has(cacheKey)) {
+        return {
+            needsRefresh: false,
+            hasData: true,
+            inFailureBackoff: false,
+            retryAfterSeconds: 0
+        };
+    }
+
     const [rows] =
         await pool.execute(
             `
@@ -187,6 +201,10 @@ async function contestNeedsRefresh(contestId) {
 
     // Once final data is stored, reuse it permanently.
     if (Boolean(isFinal)) {
+        if (hasData) {
+            finalContests.add(cacheKey);
+        }
+
         return {
             needsRefresh: false,
             hasData,
