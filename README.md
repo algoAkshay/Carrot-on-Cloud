@@ -1,5 +1,7 @@
 # Carrot on Cloud
 
+Website and install guide: https://algoakshay.github.io/Carrot-on-Cloud-Site/
+
 Carrot on Cloud moves Codeforces rating prediction off individual browsers into a shared Node.js backend backed by MySQL caching, Redis locking, and a Manifest V3 Chrome extension.
 
 ## Overview
@@ -300,7 +302,7 @@ Defined in [backend/RES.txt](backend/RES.txt), [backend/db/migration.sql](backen
    ```bash
    npm start
    ```
-6. Load the Chrome extension: open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the `frontend/` folder ([frontend/scripts/config.js](frontend/scripts/config.js) defaults to `http://127.0.0.1:3000`).
+6. Load the Chrome extension: open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the `frontend/` folder. `frontend/scripts/config.js` points to the hosted API (`https://carrot-on-cloud.duckdns.org`). To use a local server, change `API_BASE_URL` to `http://127.0.0.1:3000`.
 
 ## Deployment
 
