@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import pool from "./mysql.js";
 import getDateForContest, { getContestDataWithMetadata } from "../cal.js";
 import redis, { isRedisAvailable } from "./redis.js";
+import { filterContestData, normalizeContestResultRow } from "./formatters.js";
 
 const RELEASE_LOCK_SCRIPT = `
     if redis.call("GET", KEYS[1]) == ARGV[1] then
@@ -37,12 +38,13 @@ export async function pushContestData(contestId) {
 
         const sql = `
             INSERT INTO contest_results
-                (contest_id, handle, performance, delta, rating, is_final)
+                (contest_id, handle, performance, delta, rating, percentile, is_final)
             VALUES ?
             ON DUPLICATE KEY UPDATE
                 performance = VALUES(performance),
                 delta       = VALUES(delta),
                 rating      = VALUES(rating),
+                percentile  = VALUES(percentile),
                 is_final    = 0
         `;
 
@@ -71,6 +73,7 @@ export async function pushContestData(contestId) {
                     user.performance,
                     user.delta,
                     user.rating,
+                    user.percentile ?? null,
                     0
                 ]);
 
@@ -260,38 +263,6 @@ function isDbConnectionError(error) {
     ].includes(error?.code);
 }
 
-function filterContestData(
-    contestId,
-    contestData,
-    userList
-) {
-    const requestedUsers =
-        new Set(userList);
-
-    return contestData
-        .filter(
-            user =>
-                requestedUsers.has(
-                    user.handle
-                )
-        )
-        .map(user => ({
-            contest_id:
-                contestId,
-
-            handle:
-                user.handle,
-
-            performance:
-                user.performance,
-
-            delta:
-                user.delta,
-
-            rating:
-                user.rating
-        }));
-}
 
 const inflightWithoutDb = new Map();
 
@@ -536,11 +507,14 @@ export async function queryContestResults(
                 ]
             );
 
+        const formattedRows =
+            rows.map(normalizeContestResultRow);
+
         if (refreshState.needsRefresh || refreshState.inFailureBackoff) {
             return {
                 status: 200,
                 body: {
-                    data: rows,
+                    data: formattedRows,
                     stale: true
                 }
             };
@@ -548,7 +522,7 @@ export async function queryContestResults(
 
         return {
             status: 200,
-            body: rows
+            body: formattedRows
         };
     } catch (error) {
         if (

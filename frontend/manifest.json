@@ -1,18 +1,26 @@
 {
-  "name": "Carrot on Cloud",
-  "description": "Live Codeforces rating change predictions on contest standings, computed server-side.",
-  "version": "1.0.0",
+  "name": "Carrot-On-Cloud",
+  "description": "Carrot with server",
+  "version": "1.1.0",
   "manifest_version": 3,
-  "icons": { "128": "icon.png" },
+
   "action": {
     "default_popup": "./popup/popup.html",
     "default_icon": "icon.png"
   },
+
   "content_scripts": [
     {
-      "js": ["scripts/config.js", "scripts/content.js"],
-      "css": ["scripts/content.css"],
-      "matches": ["https://codeforces.com/contest/*/standings*"],
+      "js": [
+        "scripts/config.js",
+        "scripts/content.js"
+      ],
+      "css": [
+        "scripts/content.css"
+      ],
+      "matches": [
+        "https://codeforces.com/contest/*/standings*"
+      ],
       "run_at": "document_idle"
     }
   ]

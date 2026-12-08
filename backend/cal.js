@@ -36,16 +36,25 @@ export class Contestant {
 }
 
 export class PredictResult {
-    constructor(handle, rating, delta, performance) {
+    constructor(handle, rating, delta, performance, percentile = null) {
         this.handle = handle;
         this.rating = rating;
         this.delta = delta;
         this.performance = performance;
+        this.percentile = percentile;
     }
 
     get effectiveRating() {
         return this.rating == null ? DEFAULT_RATING : this.rating;
     }
+}
+
+export function calculatePercentile(rank, total) {
+    if (total <= 1 || rank == null) {
+        return null;
+    }
+
+    return Math.round((1000 * (total - rank)) / (total - 1)) / 10;
 }
 
 export const MAX_RATING_LIMIT = 6000;
@@ -269,7 +278,7 @@ export class RatingCalculator {
     }
 }
 
-function predict(
+export function predict(
     contestants,
     calcPerfs = false
 ) {
@@ -281,13 +290,16 @@ function predict(
         contestants
     ).calculateDeltas(calcPerfs);
 
+    const total = contestants.length;
+
     return contestants.map(
         c =>
             new PredictResult(
                 c.handle,
                 c.rating,
                 c.delta,
-                c.performance
+                c.performance,
+                calculatePercentile(c.rank, total)
             )
     );
 }

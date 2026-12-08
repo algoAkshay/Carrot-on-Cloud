@@ -1,98 +1,117 @@
 <div align="center">
- 
+
 # 🥕 Carrot on Cloud
- 
-**Codeforces rating predictions, computed on a server and shared with everyone.**
- 
-[![Install the Extension](https://img.shields.io/badge/Install_the_Extension-0969DA?style=for-the-badge&logo=googlechrome&logoColor=white)](https://carrot-on-cloud.algoakshay.workers.dev/)
- 
-![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green)
- 
-<a href="https://carrot-on-cloud.algoakshay.workers.dev/"><img src="https://carrot-on-cloud.algoakshay.workers.dev/assets/standings.png" alt="Codeforces standings with added Performance and Delta columns" width="800"></a>
- 
-<sub>Codeforces Round 1081 (Div. 2) standings with predicted Performance and Delta.</sub>
- 
+
+Codeforces rating predictions, computed once and shared with everyone.
+
+<a href="https://carrot-on-cloud.algoakshay.workers.dev/"><img src="https://img.shields.io/badge/Install_the_Extension-0969DA?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Install the Extension" /></a>
+
+![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white) ![Node.js](https://img.shields.io/badge/Backend-Node.js-339933?logo=nodedotjs&logoColor=white) ![MySQL](https://img.shields.io/badge/Database-MySQL-4479A1?logo=mysql&logoColor=white) ![Redis](https://img.shields.io/badge/Lock-Redis-DC382D?logo=redis&logoColor=white) ![MIT License](https://img.shields.io/badge/License-MIT-green)
+
 </div>
- 
----
- 
-## ✨ What you get
- 
-- 📊 **Performance and Delta columns** right on Codeforces standings
-- ⚡ **Fast cached results**, shared by everyone viewing the contest
-- 🪶 **Light on your browser**, since the heavy math runs on the server
-- 🔄 **No blank screens**: the last results stay visible while new ones load
- 
-## ⚙️ How it works
- 
-```text
-  ┌──────────────────┐          ┌─────────────┐          ┌──────────────┐
-  │ Chrome Extension │──HTTPS──▶│ Express API │─────────▶│  Codeforces  │
-  └──────────────────┘          └──────┬──────┘ refresh  └──────────────┘
-                                       │
-                          ┌────────────┴────────────┐
-                          ▼                         ▼
-                   ┌─────────────┐           ┌─────────────┐
-                   │ MySQL cache │           │ Redis lock  │
-                   └─────────────┘           └─────────────┘
+
+<p align="center">
+  <a href="https://carrot-on-cloud.algoakshay.workers.dev/"><img src="https://carrot-on-cloud.algoakshay.workers.dev/assets/standings.png" alt="Carrot on Cloud on Codeforces Round 1081 (Div. 2) standings" width="800" /></a><br />
+  <sub>Codeforces Round 1081 (Div. 2) final standings with predicted Performance and Delta columns.</sub>
+</p>
+
+## What you get
+
+- 📊 **Performance, Delta, Percentile, and Next Title columns** right on Codeforces standings pages
+- ⚡ **Fast cached results** computed once per contest and shared with everyone
+- 🧠 **No heavy math in your browser** — standings downloads and FFT calculations stay on the server
+- 🔄 **Immediate stale reads** that keep showing the last cached results while a refresh runs
+
+## How it works
+
+```mermaid
+flowchart LR
+    EXT["Chrome Extension (MV3)"] -->|"HTTPS POST /contest"| CADDY["Caddy (HTTPS, Port 80/443)"]
+    CADDY -->|"Reverse proxy + X-Forwarded-For"| API["Express API (backend/master.js)"]
+    API -->|"Lock SET NX PX / DEL"| REDIS[("Redis 7 (Distributed Lock)")]
+    API -->|"PK & handle queries / batch upsert"| MYSQL[("MySQL 8 (contests, contest_results, ratingtable, rating_import)")]
+    API -->|"Unawaited background refresh"| CF["Codeforces API (standings, ratingChanges, ratedList)"]
+    CRON["Daily cron (backend/db/ru.js)"] -->|"Upserts rated users + rating_import"| MYSQL
+    CRON -->|"Fetches user.ratedList"| CF
 ```
- 
-## 📈 Built for contest spikes
- 
+
+<details>
+<summary>Request flow</summary>
+
+```mermaid
+flowchart TD
+    REQ["POST /contest (validated contestId, userList)"] --> SETCHECK{"contestId in finalContests Set?"}
+    SETCHECK -->|"Yes"| QUERYRES["SELECT * FROM contest_results WHERE contest_id & handle IN (...)"]
+    SETCHECK -->|"No"| CONLOOKUP["SELECT row FROM contests WHERE contest_id = ?"]
+    CONLOOKUP -->|"MySQL connection error"| FALLBACK["Single-flight Map (inflightWithoutDb) -> Codeforces calc -> 200 array"]
+    CONLOOKUP -->|"is_final = 1 and refreshed_at != null"| ADDSET["Add to finalContests Set"] --> QUERYRES
+    CONLOOKUP -->|"Missing row / expired (over 300s) / not in backoff"| TRYLCK{"Redis lock acquired or Redis down & not refreshing?"}
+    CONLOOKUP -->|"status = failed (under 60s)"| HASD2{"hasData?"}
+    CONLOOKUP -->|"hasData and age at most 300s"| QUERYRES
+    TRYLCK -->|"Yes"| BGR["Start unawaited pushContestData + release lock/Set in finally"] --> HASD1{"hasData?"}
+    TRYLCK -->|"No (busy)"| HASD1
+    HASD1 -->|"No"| RET202["Return 202 computing"]
+    HASD1 -->|"Yes"| RETSTALE["Query contest_results -> Return 200 data + stale: true"]
+    HASD2 -->|"No"| RET503["Return 503 failed + retryAfterSeconds"]
+    HASD2 -->|"Yes"| RETSTALE
+    QUERYRES -->|"Fresh"| RET200["Return 200 array"]
+```
+
+```mermaid
+sequenceDiagram
+    participant Ext as Chrome Extension
+    participant Api as Express API
+    participant Db as MySQL
+    participant Red as Redis
+    participant Cf as Codeforces API
+    Ext->>Api: POST /contest (contestId, userList)
+    Api->>Db: SELECT contests WHERE contest_id = ?
+    Db-->>Api: refreshed_at over 300s (stale), is_final = 0
+    Api->>Red: SET lock:contest:{id} {uuid} NX PX 300000
+    Red-->>Api: OK (lock acquired)
+    par Background Refresh
+        Api->>Db: Upsert contests status = 'computing', last_attempt_at = NOW()
+        Api->>Cf: Fetch standings + ratings / run FFT calculation
+        Api->>Db: Batch upsert contest_results (1,000 rows/batch, 100ms pause)
+        Api->>Db: Update contests is_final, refreshed_at, status = 'idle'
+        Api->>Red: Lua DEL if owner == {uuid}
+    and Immediate HTTP Response
+        Api->>Db: SELECT * FROM contest_results WHERE contest_id = ? AND handle IN (...)
+        Db-->>Api: Cached rows
+        Api-->>Ext: 200 OK { data: [...], stale: true }
+    end
+```
+
+</details>
+
+## Built to handle contest spikes
+
+Measured in a local load test of 100 requests/second for 10 seconds on stale data ([loadtest/after.md](loadtest/after.md)):
+
 | Metric | Before | After |
 | --- | ---: | ---: |
-| p99 latency | 16.95s | **302.82ms** |
-| Completed requests | 597 | **1,000** |
- 
-<sub>Local load test: 100 requests/second for 10 seconds on stale data. <a href="loadtest/after.md">Details</a></sub>
- 
-## 🛠️ Run it yourself
- 
+| p99 latency | 16.95s | 302.82ms |
+| Completed requests | 597 | 1,000 |
+
+## Run it yourself
+
 <details>
-<summary><b>Local setup</b> (Node.js 20+ and Docker)</summary>
- 
+<summary>Local setup</summary>
+
 ```bash
-git clone https://github.com/algoAkshay/carrot-on-cloud.git
-cd carrot-on-cloud
-npm install
- 
+git clone https://github.com/algoAkshay/carrot-on-cloud.git && cd carrot-on-cloud && npm install
 docker run -d --name carrot-mysql -p 127.0.0.1:3307:3306 -e MYSQL_ROOT_PASSWORD=carrotpass -e MYSQL_DATABASE=carrot -v "$(pwd)/backend/db/init.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro" mysql:8.0
 docker run -d --name carrot-redis -p 127.0.0.1:6380:6379 redis:7-alpine
 ```
- 
-Create `.env` (local use only):
- 
-```env
-DB_HOST=127.0.0.1
-DB_PORT=3307
-DB_USER=root
-DB_PASSWORD=carrotpass
-DB_NAME=carrot
-REDIS_HOST=127.0.0.1
-REDIS_PORT=6380
-PORT=3000
-```
- 
-```bash
-node backend/db/ru.js    # import ratings
-npm start
-```
- 
-Then load the `frontend/` folder as an unpacked extension at `chrome://extensions`. To use your local server, set `API_BASE_URL` in `frontend/scripts/config.js` to `http://127.0.0.1:3000`.
- 
+
+Create `.env` from `.env.production.example` (`DB_HOST=127.0.0.1`, `DB_PORT=3307`, `REDIS_HOST=127.0.0.1`, `REDIS_PORT=6380`, `PORT=3000`), then run `node backend/db/ru.js` and `npm start`, and load `frontend/` unpacked in `chrome://extensions`.
+
 </details>
- 
-For server deployment, see [DEPLOY.md](DEPLOY.md).
- 
-## 🙏 Credits
- 
-Rating predictions build on [Carrot](https://github.com/meooow25/carrot) (**meooow25**) and [TLE](https://github.com/cheran-senthil/TLE) (**cheran-senthil**), with the FFT calculation by **algmyr** and the performance calculation by **ffao**. Thanks to Codeforces and **Mike Mirzayanov**.
- 
-## 📄 License
- 
-MIT
- 
+
+To deploy on a server with Docker Compose and Caddy HTTPS, follow [DEPLOY.md](DEPLOY.md).
+
+## Credits and license
+
+Rating predictions build on [Carrot](https://github.com/meooow25/carrot) (**meooow25**), [TLE](https://github.com/cheran-senthil/TLE) (**cheran-senthil**), **algmyr** (FFT calculation), **ffao** (performance calculation), and Codeforces (**Mike Mirzayanov**).
+
+MIT License — [github.com/algoAkshay/carrot-on-cloud](https://github.com/algoAkshay/carrot-on-cloud)

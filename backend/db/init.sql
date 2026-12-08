@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS contest_results
     performance INT                                 NOT NULL,
     delta       INT                                 NOT NULL,
     rating      INT                                 NOT NULL,
+    percentile  DECIMAL(5, 1)                       NULL,
     is_final    TINYINT(1) DEFAULT 0                NOT NULL,
     created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL ON UPDATE CURRENT_TIMESTAMP,
@@ -49,6 +50,22 @@ SET @add_last_attempt_sql := IF(
     'SELECT 1'
 );
 PREPARE stmt FROM @add_last_attempt_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @has_percentile := (
+    SELECT COUNT(*)
+    FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'contest_results'
+      AND COLUMN_NAME = 'percentile'
+);
+SET @add_percentile_sql := IF(
+    @has_percentile = 0,
+    'ALTER TABLE contest_results ADD COLUMN percentile DECIMAL(5,1) NULL AFTER rating',
+    'SELECT 1'
+);
+PREPARE stmt FROM @add_percentile_sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 

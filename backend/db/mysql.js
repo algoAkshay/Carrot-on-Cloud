@@ -10,6 +10,7 @@ const pool = mysql.createPool({
     database: process.env.DB_NAME,
     port: Number(process.env.DB_PORT),
     connectionLimit: Number.isInteger(parsedPoolSize) && parsedPoolSize > 0 ? parsedPoolSize : 10,
+    decimalNumbers: true,
 });
 
 export default pool;
