@@ -9,6 +9,12 @@
 .carrot-next-title {
     text-align: center;
 }
+.carrot-next-title {
+    white-space: nowrap;
+}
+.carrot-next-title.legendary-grandmaster::first-letter {
+    color: inherit;
+}
 /* Newbie ( < 1200 ) */
 .newbie {
     color: #808080; /* gray */

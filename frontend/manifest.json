@@ -1,7 +1,7 @@
 {
   "name": "Carrot-On-Cloud",
   "description": "Carrot with server",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "manifest_version": 3,
 
   "action": {

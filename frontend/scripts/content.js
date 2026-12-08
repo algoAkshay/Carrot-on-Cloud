@@ -42,10 +42,11 @@
         }
 
         const pointsNeeded = nextTier.minRating - newRating;
+        const label = `${pointsNeeded} rating to ${nextTier.title}`;
         return {
-            text: `+${pointsNeeded}`,
+            text: label,
             className: nextTier.className,
-            tooltip: `${pointsNeeded} points to ${nextTier.title}`
+            tooltip: label
         };
     }
 

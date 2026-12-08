@@ -269,39 +269,39 @@ test("Next Title thresholds cover exact boundary, just below, negative delta, 30
     const { context } = loadExtensionInVm(doc, "https://codeforces.com/home");
     const { getNextTitleInfo, getRankClass } = context.CARROT_EXTENSION;
 
-    // Just below threshold (1199 -> +1 Pupil)
+    // Just below threshold (1199 -> 1 rating to Pupil)
     assert.deepEqual(toPlainObject(getNextTitleInfo(1100, 99, false)), {
-        text: "+1",
+        text: "1 rating to Pupil",
         className: "pupil",
-        tooltip: "1 points to Pupil"
+        tooltip: "1 rating to Pupil"
     });
 
     // Exact threshold (1200 -> next tier 1400 Specialist)
     assert.deepEqual(toPlainObject(getNextTitleInfo(1150, 50, false)), {
-        text: "+200",
+        text: "200 rating to Specialist",
         className: "specialist",
-        tooltip: "200 points to Specialist"
+        tooltip: "200 rating to Specialist"
     });
 
     // Check remaining exact thresholds
-    assert.equal(getNextTitleInfo(1400, 0, false).tooltip, "200 points to Expert");
-    assert.equal(getNextTitleInfo(1600, 0, false).tooltip, "300 points to Candidate Master");
-    assert.equal(getNextTitleInfo(1900, 0, false).tooltip, "200 points to Master");
-    assert.equal(getNextTitleInfo(2100, 0, false).tooltip, "200 points to International Master");
-    assert.equal(getNextTitleInfo(2300, 0, false).tooltip, "100 points to Grandmaster");
-    assert.equal(getNextTitleInfo(2400, 0, false).tooltip, "200 points to International Grandmaster");
-    assert.equal(getNextTitleInfo(2600, 0, false).tooltip, "400 points to Legendary Grandmaster");
+    assert.equal(getNextTitleInfo(1400, 0, false).text, "200 rating to Expert");
+    assert.equal(getNextTitleInfo(1600, 0, false).text, "300 rating to Candidate Master");
+    assert.equal(getNextTitleInfo(1900, 0, false).text, "200 rating to Master");
+    assert.equal(getNextTitleInfo(2100, 0, false).text, "200 rating to International Master");
+    assert.equal(getNextTitleInfo(2300, 0, false).text, "100 rating to Grandmaster");
+    assert.equal(getNextTitleInfo(2400, 0, false).text, "200 rating to International Grandmaster");
+    assert.equal(getNextTitleInfo(2600, 0, false).text, "400 rating to Legendary Grandmaster");
     assert.deepEqual(toPlainObject(getNextTitleInfo(2999, 0, false)), {
-        text: "+1",
+        text: "1 rating to Legendary Grandmaster",
         className: "legendary-grandmaster",
-        tooltip: "1 points to Legendary Grandmaster"
+        tooltip: "1 rating to Legendary Grandmaster"
     });
 
-    // Negative delta (1650 - 80 = 1570 -> +30 Expert)
+    // Negative delta (1650 - 80 = 1570 -> 30 rating to Expert)
     assert.deepEqual(toPlainObject(getNextTitleInfo(1650, -80, false)), {
-        text: "+30",
+        text: "30 rating to Expert",
         className: "expert",
-        tooltip: "30 points to Expert"
+        tooltip: "30 rating to Expert"
     });
 
     // 3000 and above
@@ -392,8 +392,8 @@ test("updatePage renders all 4 columns in order, handles unrated, missing, old A
     assert.equal(r1Added[1].textContent, "+99");
     assert.equal(r1Added[1].title, "");
     assert.equal(r1Added[2].textContent, "97.3%");
-    assert.equal(r1Added[3].textContent, "+1");
-    assert.equal(r1Added[3].title, "1 points to Pupil");
+    assert.equal(r1Added[3].textContent, "1 rating to Pupil");
+    assert.equal(r1Added[3].title, "1 rating to Pupil");
     assert.equal(r1Added[3].classList.contains("pupil"), true);
     assert.equal(r1Added[3].classList.contains("dark"), false);
     assert.equal(r1Added[3].classList.contains("right"), true);
@@ -470,7 +470,7 @@ test("alternating shading works on synthetic tables without Codeforces .dark cla
     assert.equal(r1.children[5].classList.contains("carrot-dark"), false);
 
     assert.equal(r2.children[4].textContent, "0.0%");
-    assert.equal(r2.children[5].textContent, "+290");
-    assert.equal(r2.children[5].title, "290 points to Candidate Master");
+    assert.equal(r2.children[5].textContent, "290 rating to Candidate Master");
+    assert.equal(r2.children[5].title, "290 rating to Candidate Master");
     assert.equal(r2.children[5].classList.contains("carrot-dark"), true);
 });
