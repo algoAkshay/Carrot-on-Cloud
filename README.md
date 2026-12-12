@@ -22,6 +22,10 @@ Codeforces rating predictions, computed once and shared with everyone.
 - 🧠 **No heavy math in your browser** — standings downloads and FFT calculations stay on the server
 - 🔄 **Immediate stale reads** that keep showing the last cached results while a refresh runs
 
+## Chrome extension
+
+Version **1.2.0** connects to the API at `https://carrot-api.algoakshay.com`. The Chrome Web Store link will be added here after review approval.
+
 ## How it works
 
 ```mermaid

@@ -1,15 +1,23 @@
 {
-  "name": "Carrot-On-Cloud",
-  "description": "Carrot with server",
-  "version": "1.1.1",
+  "name": "Carrot on Cloud",
+  "description": "Shows predicted rating changes, performance, percentile and next title on Codeforces contest standings pages.",
+  "version": "1.2.0",
   "manifest_version": 3,
-  "icons": { "128": "icon.png" },
-
-  "action": {
-    "default_popup": "./popup/popup.html",
-    "default_icon": "icon.png"
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
   },
-
+  "action": {
+    "default_title": "Carrot on Cloud",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png"
+    }
+  },
   "content_scripts": [
     {
       "js": [
@@ -24,5 +32,6 @@
       ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "homepage_url": "https://carrot.algoakshay.com"
 }

@@ -1,1 +1,1 @@
-console.log("laksjdhfasdadas");
+document.getElementById("version").textContent = chrome.runtime.getManifest().version;

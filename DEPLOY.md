@@ -71,7 +71,7 @@ docker compose version
 
 Caddy requires a domain name pointing to your EC2 public IP so it can obtain a trusted TLS certificate (the Chrome extension fetches over `https://` from `https://codeforces.com` pages).
 
-- **Option A — Custom domain:** Add an **A** record (e.g. `carrot.yourdomain.com`) pointing to your EC2 public IPv4 address (consider attaching an Elastic IP so restarts do not change the IP).
+- **Option A — Custom domain:** Add an **A** record (e.g. `carrot.yourdomain.com`) pointing to your EC2 public IPv4 address (consider attaching an Elastic IP so restarts do not change the IP). Make sure the API hostname's DNS record is set to **DNS-only** (not proxied) and points to your EC2 Elastic IP.
 - **Option B — Free DuckDNS subdomain:** Create a subdomain at [duckdns.org](https://www.duckdns.org) (e.g. `yourname.duckdns.org`) and set its IP to your EC2 public IPv4 address.
 
 Wait until DNS propagates and resolves to your server (`dig +short your-domain` returns your EC2 IP).

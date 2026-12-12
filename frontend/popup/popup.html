@@ -1,13 +1,29 @@
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Document</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrot on Cloud</title>
+  <style>
+    body { width: 280px; margin: 0; padding: 14px; font-family: system-ui, sans-serif; font-size: 13px; color: #222; }
+    h1 { font-size: 16px; margin: 0 0 4px; }
+    .ver { color: #777; font-size: 11px; margin-bottom: 10px; }
+    p { margin: 6px 0; line-height: 1.4; }
+    a { color: #0b66c3; }
+    .note { color: #555; font-size: 12px; }
+  </style>
 </head>
 <body>
-
-
-<script src="popup.js"></script>
-
+  <h1>Carrot on Cloud</h1>
+  <div class="ver">v<span id="version"></span></div>
+  <p>Open a Codeforces contest <b>standings</b> page and predicted rating changes appear automatically.</p>
+  <p class="note">Contestant handles shown on the standings page are sent to the Carrot on Cloud server to compute predictions. Nothing else is collected.</p>
+  <p>
+    <a href="https://carrot.algoakshay.com" target="_blank" rel="noopener">Website</a> &middot;
+    <a href="https://carrot.algoakshay.com/privacy" target="_blank" rel="noopener">Privacy policy</a> &middot;
+    <a href="https://github.com/algoAkshay" target="_blank" rel="noopener">GitHub</a>
+  </p>
+  <p class="note">Independent project. Not affiliated with or endorsed by Codeforces.</p>
+  <script src="popup.js"></script>
 </body>
 </html>
