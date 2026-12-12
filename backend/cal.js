@@ -18,6 +18,7 @@ const PRINT_PERFORMANCE = false;
 const DEFAULT_RATING = 1400;
 const RATING_IMPORT_MAX_AGE_SECONDS = 48 * 60 * 60;
 const RATING_IMPORT_CACHE_TTL_MS = 10 * 60 * 1000;
+export const RATING_CHANGES_GRACE_SECONDS = 24 * 60 * 60;
 let codeforcesRatingsPromise = null;
 let ratingImportHealthCache = null;
 
@@ -442,25 +443,40 @@ async function loadContestRatingChanges(contestId) {
 
         const data = await res.json();
 
-        if (data.status !== "OK") {
-            return null;
+        if (res.ok !== false && data?.status === "OK" && Array.isArray(data.result)) {
+            if (data.result.length === 0) {
+                return { status: "empty", ratings: null };
+            }
+
+            return {
+                status: "ok",
+                ratings: new Map(
+                    data.result.map(
+                        change => [
+                            change.handle,
+                            change.oldRating
+                        ]
+                    )
+                )
+            };
         }
 
-        return new Map(
-            data.result.map(
-                change => [
-                    change.handle,
-                    change.oldRating
-                ]
-            )
-        );
+        if (
+            data?.status === "FAILED"
+            && typeof data.comment === "string"
+            && /rating changes are unavailable/i.test(data.comment)
+        ) {
+            return { status: "unavailable", ratings: null };
+        }
+
+        return { status: "error", ratings: null };
     } catch (error) {
         console.log(
             `Rating changes unavailable for contest ${contestId}:`,
             error.message
         );
 
-        return null;
+        return { status: "error", ratings: null };
     }
 }
 
@@ -526,11 +542,16 @@ async function getUser(
      * That list contains only users who actually received rating changes
      * and gives us their exact pre-contest rating.
      */
-    const historicalRatings =
+    const ratingChangesResult =
         result.contest.phase === "FINISHED"
             ? await loadContestRatingChanges(
                 contestID
             )
+            : null;
+
+    const historicalRatings =
+        ratingChangesResult?.status === "ok"
+            ? ratingChangesResult.ratings
             : null;
 
     if (
@@ -593,7 +614,36 @@ async function getUser(
         await loadRatings(contestants);
     }
 
-    return result.contest;
+    return {
+        contest: result.contest,
+        ratingChangesStatus: ratingChangesResult?.status ?? null
+    };
+}
+
+export function shouldFinalizeContest(
+    contest,
+    ratingChangesStatus,
+    nowSeconds = Math.floor(Date.now() / 1000)
+) {
+    if (contest?.phase !== "FINISHED") {
+        return false;
+    }
+
+    if (ratingChangesStatus === "ok") {
+        return true;
+    }
+
+    if (
+        ratingChangesStatus === "unavailable"
+        && Number.isFinite(contest.startTimeSeconds)
+        && Number.isFinite(contest.durationSeconds)
+    ) {
+        const contestEndSeconds =
+            contest.startTimeSeconds + contest.durationSeconds;
+        return nowSeconds - contestEndSeconds >= RATING_CHANGES_GRACE_SECONDS;
+    }
+
+    return false;
 }
 
 // Main function to use when the caller also needs the Codeforces contest phase.
@@ -602,7 +652,7 @@ export async function getContestDataWithMetadata(
 ) {
     const contestants = [];
 
-    const contest =
+    const { contest, ratingChangesStatus } =
         await getUser(
             contestId,
             contestants
@@ -614,7 +664,8 @@ export async function getContestDataWithMetadata(
                 contestants,
                 true
             ),
-        contest
+        contest,
+        isFinal: shouldFinalizeContest(contest, ratingChangesStatus)
     };
 }
 

@@ -30,11 +30,11 @@ export async function pushContestData(contestId) {
     );
 
     try {
-        const { contestData, contest } =
+        const { contestData, contest, isFinal } =
             await getContestDataWithMetadata(contestId);
 
-        const contestIsFinished =
-            contest?.phase === "FINISHED";
+        const contestIsFinal =
+            Boolean(isFinal);
 
         const sql = `
             INSERT INTO contest_results
@@ -100,7 +100,7 @@ export async function pushContestData(contestId) {
         }
 
         // Mark the contest final only after all batches were inserted successfully.
-        if (contestIsFinished) {
+        if (contestIsFinal) {
             await pool.execute(
                 `
                     UPDATE contest_results
@@ -124,7 +124,7 @@ export async function pushContestData(contestId) {
             [
                 contestId,
                 contest?.phase ?? null,
-                contestIsFinished ? 1 : 0
+                contestIsFinal ? 1 : 0
             ]
         );
     } catch (error) {
