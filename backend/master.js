@@ -5,6 +5,7 @@ import rateLimit from "express-rate-limit";
 import {queryContestResults} from "./db/db.js";
 
 const app = express();
+app.disable("x-powered-by");
 // Caddy sits in front of Express and forwards client IPs via X-Forwarded-For; without trusting 1 proxy hop, all users share Caddy's IP and one rate-limit bucket.
 app.set("trust proxy", 1);
 app.use(cors({ origin: "https://codeforces.com" }));

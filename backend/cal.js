@@ -19,7 +19,10 @@ const DEFAULT_RATING = 1400;
 const RATING_IMPORT_MAX_AGE_SECONDS = 48 * 60 * 60;
 const RATING_IMPORT_CACHE_TTL_MS = 10 * 60 * 1000;
 export const RATING_CHANGES_GRACE_SECONDS = 24 * 60 * 60;
-let codeforcesRatingsPromise = null;
+export const CODEFORCES_FETCH_TIMEOUT_MS = 30 * 1000;
+export const CODEFORCES_RATINGS_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+export const RATING_QUERY_CHUNK_SIZE = 1000;
+let codeforcesRatingsCache = null;
 let ratingImportHealthCache = null;
 
 export class Contestant {
@@ -372,27 +375,37 @@ async function loadRatings(contestants) {
                     user => user.handle
                 );
 
-            const placeholders =
-                handles
-                    .map(() => "?")
-                    .join(",");
+            ratings = new Map();
 
-            const [rows] =
-                await pool.execute(
-                    `SELECT handle, rating
-                     FROM ratingtable
-                     WHERE handle IN (${placeholders})`,
-                    handles
+            for (
+                let i = 0;
+                i < handles.length;
+                i += RATING_QUERY_CHUNK_SIZE
+            ) {
+                const chunk = handles.slice(
+                    i,
+                    i + RATING_QUERY_CHUNK_SIZE
                 );
+                const placeholders =
+                    chunk
+                        .map(() => "?")
+                        .join(",");
 
-            ratings = new Map(
-                rows.map(
-                    row => [
+                const [rows] =
+                    await pool.execute(
+                        `SELECT handle, rating
+                         FROM ratingtable
+                         WHERE handle IN (${placeholders})`,
+                        chunk
+                    );
+
+                for (const row of rows) {
+                    ratings.set(
                         row.handle,
                         row.rating
-                    ]
-                )
-            );
+                    );
+                }
+            }
         }
     } catch (error) {
         console.log(
@@ -437,7 +450,8 @@ async function loadContestRatingChanges(contestId) {
             {
                 headers: {
                     "User-Agent": "carrot-on-cloud"
-                }
+                },
+                signal: AbortSignal.timeout(CODEFORCES_FETCH_TIMEOUT_MS)
             }
         );
 
@@ -480,38 +494,56 @@ async function loadContestRatingChanges(contestId) {
     }
 }
 
-async function loadCodeforcesRatings() {
-    codeforcesRatingsPromise ??=
-        fetch(
-            "https://codeforces.com/api/user.ratedList?activeOnly=false&includeRetired=true",
-            {
-                headers: {
-                    "User-Agent": "carrot-on-cloud"
-                }
-            }
-        ).then(async res => {
-            const data = await res.json();
+export async function loadCodeforcesRatings() {
+    const now = Date.now();
+    if (
+        codeforcesRatingsCache
+        && now < codeforcesRatingsCache.expiresAt
+    ) {
+        return codeforcesRatingsCache.promise;
+    }
 
-            if (data.status !== "OK") {
-                throw new Error(
-                    `Codeforces API returned status ${data.status}: ${data.comment ?? "unknown error"}`
-                );
-            }
+    const entry = {
+        promise: null,
+        expiresAt: now + CODEFORCES_RATINGS_CACHE_TTL_MS
+    };
 
-            return new Map(
-                data.result.map(
-                    user => [
-                        user.handle,
-                        user.rating
-                    ]
-                )
+    entry.promise = fetch(
+        "https://codeforces.com/api/user.ratedList?activeOnly=false&includeRetired=true",
+        {
+            headers: {
+                "User-Agent": "carrot-on-cloud"
+            },
+            signal: AbortSignal.timeout(CODEFORCES_FETCH_TIMEOUT_MS)
+        }
+    ).then(async res => {
+        const data = await res.json();
+
+        if (data.status !== "OK") {
+            throw new Error(
+                `Codeforces API returned status ${data.status}: ${data.comment ?? "unknown error"}`
             );
-        }).catch(error => {
-            codeforcesRatingsPromise = null;
-            throw error;
-        });
+        }
 
-    return codeforcesRatingsPromise;
+        entry.expiresAt = Date.now() + CODEFORCES_RATINGS_CACHE_TTL_MS;
+
+        return new Map(
+            data.result.map(
+                user => [
+                    user.handle,
+                    user.rating
+                ]
+            )
+        );
+    }).catch(error => {
+        if (codeforcesRatingsCache === entry) {
+            codeforcesRatingsCache = null;
+        }
+        throw error;
+    });
+
+    codeforcesRatingsCache = entry;
+    return entry.promise;
 }
 
 async function getUser(
@@ -520,7 +552,10 @@ async function getUser(
 ) {
     const standings =
         await fetch(
-            `https://codeforces.com/api/contest.standings?contestId=${contestID}`
+            `https://codeforces.com/api/contest.standings?contestId=${contestID}`,
+            {
+                signal: AbortSignal.timeout(CODEFORCES_FETCH_TIMEOUT_MS)
+            }
         );
 
     const data =
