@@ -19,7 +19,9 @@ const DEFAULT_RATING = 1400;
 const RATING_IMPORT_MAX_AGE_SECONDS = 48 * 60 * 60;
 const RATING_IMPORT_CACHE_TTL_MS = 10 * 60 * 1000;
 export const RATING_CHANGES_GRACE_SECONDS = 24 * 60 * 60;
-export const CODEFORCES_FETCH_TIMEOUT_MS = 30 * 1000;
+export const CODEFORCES_STANDINGS_TIMEOUT_MS = 60 * 1000;
+export const CODEFORCES_RATING_CHANGES_TIMEOUT_MS = 60 * 1000;
+export const CODEFORCES_RATED_LIST_TIMEOUT_MS = 180 * 1000;
 export const CODEFORCES_RATINGS_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 export const RATING_QUERY_CHUNK_SIZE = 1000;
 let codeforcesRatingsCache = null;
@@ -451,7 +453,7 @@ async function loadContestRatingChanges(contestId) {
                 headers: {
                     "User-Agent": "carrot-on-cloud"
                 },
-                signal: AbortSignal.timeout(CODEFORCES_FETCH_TIMEOUT_MS)
+                signal: AbortSignal.timeout(CODEFORCES_RATING_CHANGES_TIMEOUT_MS)
             }
         );
 
@@ -514,7 +516,7 @@ export async function loadCodeforcesRatings() {
             headers: {
                 "User-Agent": "carrot-on-cloud"
             },
-            signal: AbortSignal.timeout(CODEFORCES_FETCH_TIMEOUT_MS)
+            signal: AbortSignal.timeout(CODEFORCES_RATED_LIST_TIMEOUT_MS)
         }
     ).then(async res => {
         const data = await res.json();
@@ -554,7 +556,7 @@ async function getUser(
         await fetch(
             `https://codeforces.com/api/contest.standings?contestId=${contestID}`,
             {
-                signal: AbortSignal.timeout(CODEFORCES_FETCH_TIMEOUT_MS)
+                signal: AbortSignal.timeout(CODEFORCES_STANDINGS_TIMEOUT_MS)
             }
         );
 

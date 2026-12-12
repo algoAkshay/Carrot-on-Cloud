@@ -5,8 +5,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
-    CODEFORCES_FETCH_TIMEOUT_MS,
+    CODEFORCES_RATED_LIST_TIMEOUT_MS,
+    CODEFORCES_RATING_CHANGES_TIMEOUT_MS,
     CODEFORCES_RATINGS_CACHE_TTL_MS,
+    CODEFORCES_STANDINGS_TIMEOUT_MS,
     RATING_QUERY_CHUNK_SIZE,
     getContestDataWithMetadata,
     loadCodeforcesRatings
@@ -30,10 +32,18 @@ test("master.js disables the X-Powered-By header", () => {
     assert.match(masterSrc, /app\.disable\(\s*["']x-powered-by["']\s*\)/);
 });
 
-test("every Codeforces API fetch call passes an AbortSignal timeout", async () => {
-    assert.equal(CODEFORCES_FETCH_TIMEOUT_MS, 30_000);
+test("every Codeforces API fetch call passes the expected AbortSignal timeout", async () => {
+    assert.equal(CODEFORCES_STANDINGS_TIMEOUT_MS, 60_000);
+    assert.equal(CODEFORCES_RATING_CHANGES_TIMEOUT_MS, 60_000);
+    assert.equal(CODEFORCES_RATED_LIST_TIMEOUT_MS, 180_000);
 
     const observedSignals = [];
+    const timeoutCalls = [];
+    const originalAbortSignalTimeout = AbortSignal.timeout;
+    mock.method(AbortSignal, "timeout", (ms) => {
+        timeoutCalls.push(ms);
+        return originalAbortSignalTimeout.call(AbortSignal, ms);
+    });
 
     mock.method(pool, "execute", async (sql) => {
         const normalized = sql.replace(/\s+/g, " ").trim();
@@ -90,6 +100,11 @@ test("every Codeforces API fetch call passes an AbortSignal timeout", async () =
     for (const entry of observedSignals) {
         assert.ok(entry.signal instanceof AbortSignal, `Missing AbortSignal for ${entry.url}`);
     }
+    assert.deepEqual(timeoutCalls, [
+        CODEFORCES_STANDINGS_TIMEOUT_MS,
+        CODEFORCES_RATING_CHANGES_TIMEOUT_MS,
+        CODEFORCES_RATED_LIST_TIMEOUT_MS
+    ]);
 });
 
 test("loadCodeforcesRatings caches for 6 hours and refreshes after TTL expires", async () => {
