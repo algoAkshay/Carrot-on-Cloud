@@ -42,6 +42,19 @@ class MockElement {
         this.attrs = { ...attrs };
     }
 
+    get className() {
+        return [...this.classList._set].join(" ");
+    }
+
+    set className(value) {
+        this.classList._set = new Set(
+            String(value ?? "")
+                .trim()
+                .split(/\s+/)
+                .filter(Boolean)
+        );
+    }
+
     get textContent() {
         if (this.children.length === 0) {
             return this._ownText;
@@ -68,6 +81,32 @@ class MockElement {
     appendChild(node) {
         this.append(node);
         return node;
+    }
+
+    insertBefore(newNode, referenceNode) {
+        newNode.parentNode = this;
+        if (!referenceNode) {
+            this.children.push(newNode);
+            return newNode;
+        }
+        const index = this.children.indexOf(referenceNode);
+        if (index === -1) {
+            this.children.push(newNode);
+        } else {
+            this.children.splice(index, 0, newNode);
+        }
+        return newNode;
+    }
+
+    remove() {
+        if (!this.parentNode) {
+            return;
+        }
+        const index = this.parentNode.children.indexOf(this);
+        if (index !== -1) {
+            this.parentNode.children.splice(index, 1);
+        }
+        this.parentNode = null;
     }
 
     matches(selector) {
@@ -168,7 +207,11 @@ class MockDocument {
     }
 }
 
-function loadExtensionInVm(mockDocument, url = "https://codeforces.com/contest/2000/standings") {
+function loadExtensionInVm(
+    mockDocument,
+    url = "https://codeforces.com/contest/2000/standings",
+    overrides = {}
+) {
     const configSrc = fs.readFileSync(path.join(ROOT_DIR, "frontend", "scripts", "config.js"), "utf8");
     const contentSrc = fs.readFileSync(path.join(ROOT_DIR, "frontend", "scripts", "content.js"), "utf8");
 
@@ -179,7 +222,8 @@ function loadExtensionInVm(mockDocument, url = "https://codeforces.com/contest/2
         console,
         setTimeout,
         clearTimeout,
-        fetch: undefined
+        fetch: undefined,
+        ...overrides
     };
     context.globalThis = context;
     vm.createContext(context);
@@ -473,4 +517,220 @@ test("alternating shading works on synthetic tables without Codeforces .dark cla
     assert.equal(r2.children[5].textContent, "290 rating to Candidate Master");
     assert.equal(r2.children[5].title, "290 rating to Candidate Master");
     assert.equal(r2.children[5].classList.contains("carrot-dark"), true);
+});
+
+async function flushMicrotasks(ticks = 6) {
+    for (let i = 0; i < ticks; i++) {
+        await Promise.resolve();
+    }
+}
+
+test("zero delta uses neutral carrot-delta-zero class while positive and negative keep their classes", () => {
+    const fixture = buildCodeforcesTableFixture();
+    const { doc, r1, r2, r3 } = fixture;
+    const { context } = loadExtensionInVm(doc, "https://codeforces.com/home");
+
+    context.CARROT_EXTENSION.updatePage([
+        { handle: "user_below", performance: 1500, delta: 0, rating: 1500, percentile: 50 },
+        { handle: "rookie_cf", performance: 1600, delta: 15, rating: 1400, percentile: 75 },
+        { handle: "unofficial_user", performance: 1200, delta: -20, rating: 1600, percentile: 25 }
+    ]);
+
+    const zeroDeltaCell = r1.children[4];
+    assert.equal(zeroDeltaCell.textContent, "0");
+    assert.equal(zeroDeltaCell.classList.contains("carrot-delta-zero"), true);
+    assert.equal(zeroDeltaCell.classList.contains("carrot-delta-negative"), false);
+    assert.equal(zeroDeltaCell.classList.contains("carrot-delta-positive"), false);
+
+    const posDeltaCell = r2.children[4];
+    assert.equal(posDeltaCell.textContent, "+15*");
+    assert.equal(posDeltaCell.classList.contains("carrot-delta-positive"), true);
+
+    const negDeltaCell = r3.children[4];
+    assert.equal(negDeltaCell.textContent, "-20");
+    assert.equal(negDeltaCell.classList.contains("carrot-delta-negative"), true);
+
+    const css = fs.readFileSync(path.join(ROOT_DIR, "frontend", "scripts", "content.css"), "utf8");
+    assert.match(css, /\.carrot-delta-zero\s*\{[^}]*color:\s*#808080/);
+});
+
+test("stale response renders results and shows subtle status banner without polling", async () => {
+    const fixture = buildCodeforcesTableFixture();
+    const { doc, r1 } = fixture;
+    let fetchCalls = 0;
+    const scheduledDelays = [];
+
+    loadExtensionInVm(doc, "https://codeforces.com/contest/2000/standings", {
+        fetch: async () => {
+            fetchCalls++;
+            return {
+                ok: true,
+                status: 200,
+                async json() {
+                    return {
+                        data: [
+                            { handle: "user_below", performance: 2150, delta: 99, rating: 1100, percentile: 97.3 }
+                        ],
+                        stale: true
+                    };
+                }
+            };
+        },
+        setTimeout: (_fn, delay) => {
+            scheduledDelays.push(delay);
+            return 1;
+        }
+    });
+
+    await flushMicrotasks();
+
+    assert.equal(fetchCalls, 1);
+    assert.deepEqual(scheduledDelays, []);
+    assert.equal(r1.children[3].textContent, "2150");
+    assert.equal(r1.children[4].textContent, "+99");
+
+    const banner = doc.querySelector(".carrot-status-banner");
+    assert.ok(banner);
+    assert.equal(
+        banner.textContent,
+        "Showing cached predictions. Recalculating in the background; reload in a minute for the latest."
+    );
+});
+
+test("HTTP error statuses and network failures display expected banners without retrying", async () => {
+    const cases = [
+        {
+            name: "400",
+            fetchImpl: async () => ({ ok: false, status: 400, async json() { return { error: "bad" }; } }),
+            expectedBanner: "Could not request predictions for this page"
+        },
+        {
+            name: "429",
+            fetchImpl: async () => ({ ok: false, status: 429, async json() { return { error: "rate" }; } }),
+            expectedBanner: "Too many requests, try again in a minute"
+        },
+        {
+            name: "500",
+            fetchImpl: async () => ({ ok: false, status: 500, async json() { return { error: "err" }; } }),
+            expectedBanner: "Server error, try again later"
+        },
+        {
+            name: "503",
+            fetchImpl: async () => ({ ok: false, status: 503, async json() { return { status: "failed" }; } }),
+            expectedBanner: "temporarily unavailable"
+        },
+        {
+            name: "network failure",
+            fetchImpl: async () => { throw new TypeError("Failed to fetch"); },
+            expectedBanner: "Could not reach the prediction server"
+        }
+    ];
+
+    const originalConsoleError = console.error;
+    console.error = () => {};
+    try {
+        for (const testCase of cases) {
+            const { doc, headerTr } = buildCodeforcesTableFixture();
+            let fetchCalls = 0;
+            const scheduledDelays = [];
+
+            loadExtensionInVm(doc, "https://codeforces.com/contest/2000/standings", {
+                fetch: async (...args) => {
+                    fetchCalls++;
+                    return testCase.fetchImpl(...args);
+                },
+                setTimeout: (_fn, delay) => {
+                    scheduledDelays.push(delay);
+                    return 1;
+                }
+            });
+
+            await flushMicrotasks();
+
+            assert.equal(fetchCalls, 1, `${testCase.name} should not retry`);
+            assert.deepEqual(scheduledDelays, [], `${testCase.name} should not schedule timers`);
+            assert.equal(headerTr.children.length, 3, `${testCase.name} should not append columns`);
+
+            const banner = doc.querySelector(".carrot-status-banner");
+            assert.ok(banner, `${testCase.name} should display a status banner`);
+            assert.equal(banner.textContent, testCase.expectedBanner);
+        }
+    } finally {
+        console.error = originalConsoleError;
+    }
+});
+
+test("202 retry behaviour keeps 3s delay and max 10 retries", async () => {
+    const { doc, headerTr, r1 } = buildCodeforcesTableFixture();
+    let fetchCalls = 0;
+    const timers = [];
+
+    loadExtensionInVm(doc, "https://codeforces.com/contest/2000/standings", {
+        fetch: async () => {
+            fetchCalls++;
+            return {
+                ok: false,
+                status: 202,
+                async json() {
+                    return { status: "computing" };
+                }
+            };
+        },
+        setTimeout: (fn, delay) => {
+            timers.push({ fn, delay });
+            return timers.length;
+        }
+    });
+
+    await flushMicrotasks();
+    assert.equal(fetchCalls, 1);
+    assert.equal(doc.querySelector(".carrot-status-banner")?.textContent, "calculating...");
+    assert.equal(timers.length, 1);
+    assert.equal(timers[0].delay, 3000);
+
+    for (let i = 0; i < 10; i++) {
+        const nextTimer = timers[i];
+        nextTimer.fn();
+        await flushMicrotasks();
+    }
+
+    assert.equal(fetchCalls, 11);
+    assert.equal(timers.length, 10);
+    assert.ok(timers.every(t => t.delay === 3000));
+    assert.equal(
+        doc.querySelector(".carrot-status-banner")?.textContent,
+        "still calculating, refresh the page in a minute"
+    );
+    assert.equal(headerTr.children.length, 3);
+
+    // Also verify banner clears when 202 transitions to fresh 200 array
+    const fixture2 = buildCodeforcesTableFixture();
+    let calls2 = 0;
+    const timers2 = [];
+    loadExtensionInVm(fixture2.doc, "https://codeforces.com/contest/2000/standings", {
+        fetch: async () => {
+            calls2++;
+            if (calls2 === 1) {
+                return { ok: false, status: 202, async json() { return { status: "computing" }; } };
+            }
+            return {
+                ok: true,
+                status: 200,
+                async json() {
+                    return [{ handle: "user_below", performance: 2150, delta: 99, rating: 1100, percentile: 97.3 }];
+                }
+            };
+        },
+        setTimeout: (fn, delay) => {
+            timers2.push({ fn, delay });
+            return timers2.length;
+        }
+    });
+
+    await flushMicrotasks();
+    assert.equal(fixture2.doc.querySelector(".carrot-status-banner")?.textContent, "calculating...");
+    timers2[0].fn();
+    await flushMicrotasks();
+    assert.equal(fixture2.doc.querySelector(".carrot-status-banner"), null);
+    assert.equal(fixture2.r1.children[3].textContent, "2150");
 });

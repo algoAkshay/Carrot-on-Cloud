@@ -81,6 +81,9 @@
 .carrot-delta-negative {
     color: red;
 }
+.carrot-delta-zero {
+    color: #808080;
+}
 .carrot-pref-good{
     color: green;
 }

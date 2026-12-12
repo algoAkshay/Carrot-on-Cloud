@@ -165,8 +165,11 @@
                     if (userDelta > 0) {
                         deltaCell.classList.add("carrot-delta-positive");
                         deltaCell.textContent = `+${userDelta}`;
-                    } else {
+                    } else if (userDelta < 0) {
                         deltaCell.classList.add("carrot-delta-negative");
+                        deltaCell.textContent = `${userDelta}`;
+                    } else {
+                        deltaCell.classList.add("carrot-delta-zero");
                         deltaCell.textContent = `${userDelta}`;
                     }
                     if (isUnrated) {
@@ -288,8 +291,25 @@
                 showStatusBanner("temporarily unavailable");
                 return null;
             }
+            if (res.status === 400) {
+                showStatusBanner("Could not request predictions for this page");
+                return null;
+            }
+            if (res.status === 429) {
+                showStatusBanner("Too many requests, try again in a minute");
+                return null;
+            }
+            if (res.status === 500) {
+                showStatusBanner("Server error, try again later");
+                return null;
+            }
             if (!res.ok) {
-                throw new Error(`Backend returned ${res.status}`);
+                showStatusBanner(
+                    res.status >= 500
+                        ? "Server error, try again later"
+                        : "Could not request predictions for this page"
+                );
+                return null;
             }
             return res.json();
         }).then((res) => {
@@ -300,9 +320,14 @@
             if (!rows) {
                 throw new Error("Backend response is not a list");
             }
-            removeStatusBanner();
+            if (!Array.isArray(res) && res?.stale === true) {
+                showStatusBanner("Showing cached predictions. Recalculating in the background; reload in a minute for the latest.");
+            } else {
+                removeStatusBanner();
+            }
             updatePage(rows);
         }).catch(error => {
+            showStatusBanner("Could not reach the prediction server");
             console.error("Error fetching data:", error); // Handle network errors
         });
     }
