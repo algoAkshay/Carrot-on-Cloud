@@ -38,8 +38,20 @@ class MockElement {
         this.parentNode = null;
         this.style = {};
         this.title = "";
+        this.id = attrs.id ?? "";
         this._ownText = textContent;
         this.attrs = { ...attrs };
+    }
+
+    get nextSibling() {
+        if (!this.parentNode) {
+            return null;
+        }
+        const index = this.parentNode.children.indexOf(this);
+        if (index === -1 || index + 1 >= this.parentNode.children.length) {
+            return null;
+        }
+        return this.parentNode.children[index + 1];
     }
 
     get className() {
@@ -123,6 +135,13 @@ class MockElement {
             }
             rest = rest.slice(tagMatch[0].length);
         }
+        const idMatches = rest.match(/#[a-zA-Z0-9_-]+/g) || [];
+        for (const idSel of idMatches) {
+            if (this.id !== idSel.slice(1)) {
+                return false;
+            }
+        }
+        rest = rest.replace(/#[a-zA-Z0-9_-]+/g, "");
         const classMatches = rest.match(/\.[a-zA-Z0-9_-]+/g) || [];
         for (const cls of classMatches) {
             if (!this.classList.contains(cls.slice(1))) {
@@ -150,6 +169,9 @@ class MockElement {
         return idx < 0;
     }
 
+    getElementById(id) {
+        return this.querySelector(`#${id}`);
+    }
     querySelector(selector) {
         return this.querySelectorAll(selector)[0] ?? null;
     }
@@ -198,6 +220,9 @@ class MockDocument {
     }
     createElement(tagName) {
         return new MockElement(tagName);
+    }
+    getElementById(id) {
+        return this.querySelector(`#${id}`);
     }
     querySelector(selector) {
         return this.root.querySelector(selector);
@@ -308,53 +333,84 @@ function buildCodeforcesTableFixture() {
     };
 }
 
-test("Next Title thresholds cover exact boundary, just below, negative delta, 3000+, unrated, and missing data", () => {
+test("Next Title short names, current-rating distance, Reaches boundary crossing, LGM, unrated, and missing data", () => {
     const { doc } = buildCodeforcesTableFixture();
     const { context } = loadExtensionInVm(doc, "https://codeforces.com/home");
-    const { getNextTitleInfo, getRankClass } = context.CARROT_EXTENSION;
+    const { RANK_TIERS, getNextTitleInfo, getRankClass } = context.CARROT_EXTENSION;
 
-    // Just below threshold (1199 -> 1 rating to Pupil)
+    assert.deepEqual(
+        Array.from(RANK_TIERS, t => `${t.title}:${t.short}`),
+        [
+            "Newbie:N",
+            "Pupil:P",
+            "Specialist:S",
+            "Expert:E",
+            "Candidate Master:CM",
+            "Master:M",
+            "International Master:IM",
+            "Grandmaster:GM",
+            "International Grandmaster:IGM",
+            "Legendary Grandmaster:LGM"
+        ]
+    );
+
+    // Distance measured from current rating when not crossing boundary (1100 + 99 = 1199 -> 100 from 1100)
     assert.deepEqual(toPlainObject(getNextTitleInfo(1100, 99, false)), {
-        text: "1 rating to Pupil",
+        text: "100 to P",
         className: "pupil",
-        tooltip: "1 rating to Pupil"
+        tooltip: "100 rating to Pupil"
     });
 
-    // Exact threshold (1200 -> next tier 1400 Specialist)
+    // Boundary crossing: reaches next tier exactly (1150 + 50 = 1200 -> Reaches P)
     assert.deepEqual(toPlainObject(getNextTitleInfo(1150, 50, false)), {
-        text: "200 rating to Specialist",
-        className: "specialist",
-        tooltip: "200 rating to Specialist"
+        text: "Reaches P",
+        className: "pupil",
+        tooltip: "Predicted to reach Pupil"
     });
 
-    // Check remaining exact thresholds
-    assert.equal(getNextTitleInfo(1400, 0, false).text, "200 rating to Expert");
-    assert.equal(getNextTitleInfo(1600, 0, false).text, "300 rating to Candidate Master");
-    assert.equal(getNextTitleInfo(1900, 0, false).text, "200 rating to Master");
-    assert.equal(getNextTitleInfo(2100, 0, false).text, "200 rating to International Master");
-    assert.equal(getNextTitleInfo(2300, 0, false).text, "100 rating to Grandmaster");
-    assert.equal(getNextTitleInfo(2400, 0, false).text, "200 rating to International Grandmaster");
-    assert.equal(getNextTitleInfo(2600, 0, false).text, "400 rating to Legendary Grandmaster");
+    // Multi-tier jump on boundary cross (1150 + 300 = 1450 -> Reaches S)
+    assert.deepEqual(toPlainObject(getNextTitleInfo(1150, 300, false)), {
+        text: "Reaches S",
+        className: "specialist",
+        tooltip: "Predicted to reach Specialist"
+    });
+
+    // Crossing into Legendary Grandmaster (2950 + 50 = 3000 -> Reaches LGM)
+    assert.deepEqual(toPlainObject(getNextTitleInfo(2950, 50, false)), {
+        text: "Reaches LGM",
+        className: "legendary-grandmaster",
+        tooltip: "Predicted to reach Legendary Grandmaster"
+    });
+
+    // Check remaining exact tier thresholds without crossing
+    assert.equal(getNextTitleInfo(1200, 0, false).text, "200 to S");
+    assert.equal(getNextTitleInfo(1400, 0, false).text, "200 to E");
+    assert.equal(getNextTitleInfo(1600, 0, false).text, "300 to CM");
+    assert.equal(getNextTitleInfo(1900, 0, false).text, "200 to M");
+    assert.equal(getNextTitleInfo(2100, 0, false).text, "200 to IM");
+    assert.equal(getNextTitleInfo(2300, 0, false).text, "100 to GM");
+    assert.equal(getNextTitleInfo(2400, 0, false).text, "200 to IGM");
+    assert.equal(getNextTitleInfo(2600, 0, false).text, "400 to LGM");
     assert.deepEqual(toPlainObject(getNextTitleInfo(2999, 0, false)), {
-        text: "1 rating to Legendary Grandmaster",
+        text: "1 to LGM",
         className: "legendary-grandmaster",
         tooltip: "1 rating to Legendary Grandmaster"
     });
 
-    // Negative delta (1650 - 80 = 1570 -> 30 rating to Expert)
+    // Negative delta measures distance from current rating (1650 -> 1900 is 250)
     assert.deepEqual(toPlainObject(getNextTitleInfo(1650, -80, false)), {
-        text: "30 rating to Expert",
-        className: "expert",
-        tooltip: "30 rating to Expert"
+        text: "250 to CM",
+        className: "candidate-master",
+        tooltip: "250 rating to Candidate Master"
     });
 
-    // 3000 and above
-    assert.deepEqual(toPlainObject(getNextTitleInfo(2950, 50, false)), {
+    // LGM (no next tier), even with negative delta
+    assert.deepEqual(toPlainObject(getNextTitleInfo(3000, 50, false)), {
         text: "—",
         className: null,
         tooltip: null
     });
-    assert.deepEqual(toPlainObject(getNextTitleInfo(3200, 80, false)), {
+    assert.deepEqual(toPlainObject(getNextTitleInfo(3200, -300, false)), {
         text: "—",
         className: null,
         tooltip: null
@@ -367,13 +423,18 @@ test("Next Title thresholds cover exact boundary, just below, negative delta, 30
         tooltip: null
     });
 
-    // Missing numeric rating/delta
+    // Missing or non-finite numeric rating/delta
     assert.deepEqual(toPlainObject(getNextTitleInfo(null, 50, false)), {
         text: "—",
         className: null,
         tooltip: null
     });
     assert.deepEqual(toPlainObject(getNextTitleInfo(1500, undefined, false)), {
+        text: "—",
+        className: null,
+        tooltip: null
+    });
+    assert.deepEqual(toPlainObject(getNextTitleInfo(NaN, 50, false)), {
         text: "—",
         className: null,
         tooltip: null
@@ -410,11 +471,11 @@ test("formatPercentile formats numbers to 1 decimal and returns dash when missin
     assert.equal(formatPercentile(undefined), "—");
 });
 
-test("updatePage renders all 4 columns in order, handles unrated, missing, old API, bottom rows, and re-runs", () => {
+test("updatePage renders all 4 columns in order, handles unrated, N/A rows, legend, old API, bottom rows, and re-runs", () => {
     const fixture = buildCodeforcesTableFixture();
     const { doc, headerTr, r1, r2, r3, statsAccepted, statsTried } = fixture;
     const { context, contentSrc } = loadExtensionInVm(doc, "https://codeforces.com/home");
-    const { updatePage } = context.CARROT_EXTENSION;
+    const { RANK_TIERS, updatePage } = context.CARROT_EXTENSION;
 
     // Simulate response with an old-API row missing `percentile` and an unrated user
     updatePage([
@@ -429,15 +490,15 @@ test("updatePage renders all 4 columns in order, handles unrated, missing, old A
     assert.equal(headerTr.children[6].classList.contains("right"), true);
     assert.equal(headerTr.children[6].classList.contains("top"), true);
 
-    // Row 1: rated user just below 1200, white row
+    // Row 1: rated user below 1200, white row
     const r1Added = r1.children.slice(3);
     assert.equal(r1Added[0].textContent, "2150");
     assert.equal(r1Added[0].classList.contains("master"), true);
     assert.equal(r1Added[1].textContent, "+99");
     assert.equal(r1Added[1].title, "");
     assert.equal(r1Added[2].textContent, "97.3%");
-    assert.equal(r1Added[3].textContent, "1 rating to Pupil");
-    assert.equal(r1Added[3].title, "1 rating to Pupil");
+    assert.equal(r1Added[3].textContent, "100 to P");
+    assert.equal(r1Added[3].title, "100 rating to Pupil");
     assert.equal(r1Added[3].classList.contains("pupil"), true);
     assert.equal(r1Added[3].classList.contains("dark"), false);
     assert.equal(r1Added[3].classList.contains("right"), true);
@@ -454,12 +515,22 @@ test("updatePage renders all 4 columns in order, handles unrated, missing, old A
     assert.equal(r2Added[3].classList.contains("carrot-dark"), true);
     assert.equal(r2Added[3].classList.contains("right"), true);
 
-    // Row 3: missing user -> empty aligned cells
+    // Row 3: missing user -> N/A grey cells without rank color classes
     const r3Added = r3.children.slice(3);
-    assert.deepEqual(r3Added.map(td => td.textContent), ["", "", "", ""]);
+    assert.deepEqual(r3Added.map(td => td.textContent), ["N/A", "N/A", "N/A", "N/A"]);
+    const rankClasses = RANK_TIERS.map(t => t.className);
+    for (const cell of r3Added) {
+        assert.equal(cell.classList.contains("carrot-delta-zero"), true);
+        assert.equal(cell.title, "No prediction available for this user");
+        for (const rankCls of rankClasses) {
+            assert.equal(cell.classList.contains(rankCls), false);
+        }
+        assert.equal(cell.classList.contains("carrot-delta-positive"), false);
+        assert.equal(cell.classList.contains("carrot-delta-negative"), false);
+    }
     assert.equal(r3Added[3].classList.contains("right"), true);
 
-    // Bottom statistics rows also stay aligned with matching dark/bottom/right styling
+    // Bottom statistics rows (no .contestant-cell) stay empty and aligned
     assert.equal(statsAccepted.children.length, 6);
     assert.equal(statsAccepted.children[5].classList.contains("dark"), true);
     assert.equal(statsAccepted.children[5].classList.contains("right"), true);
@@ -472,14 +543,24 @@ test("updatePage renders all 4 columns in order, handles unrated, missing, old A
     assert.equal(statsTried.children[1].classList.contains("right"), false);
     assert.equal(statsTried.children[5].classList.contains("right"), true);
 
-    // Duplicate updatePage call and duplicate script execution do not add extra columns
+    // Footnote legend appears right after .standings with both notes
+    const table = doc.querySelector(".standings");
+    const legend = doc.getElementById("carrot-legend");
+    assert.ok(legend);
+    assert.equal(table.nextSibling, legend);
+    assert.equal(legend.children.length, 2);
+    assert.equal(legend.children[0].textContent, "* Estimate for an unrated user (starting rating assumed).");
+    assert.equal(legend.children[1].textContent, "N/A: no prediction available for this user.");
+
+    // Duplicate updatePage call and duplicate script execution do not add extra columns or duplicate legend
     updatePage([{ handle: "user_below", performance: 2150, delta: 99, rating: 1100, percentile: 97.3 }]);
     vm.runInContext(contentSrc, context);
     assert.equal(headerTr.children.length, 7);
     assert.equal(r1.children.length, 7);
+    assert.equal(doc.querySelectorAll("#carrot-legend").length, 1);
 });
 
-test("alternating shading works on synthetic tables without Codeforces .dark classes and zero percentile renders as 0.0%", () => {
+test("alternating shading works on synthetic tables without Codeforces .dark classes, zero percentile renders as 0.0%, and legend hides when neither note applies", () => {
     const root = new MockElement("div");
     const table = new MockElement("table", { classes: ["standings"] });
     const thead = new MockElement("thead");
@@ -510,13 +591,52 @@ test("alternating shading works on synthetic tables without Codeforces .dark cla
     ]);
 
     assert.equal(r1.children[4].textContent, "100.0%");
-    assert.equal(r1.children[5].textContent, "—");
+    assert.equal(r1.children[5].textContent, "Reaches LGM");
+    assert.equal(r1.children[5].title, "Predicted to reach Legendary Grandmaster");
     assert.equal(r1.children[5].classList.contains("carrot-dark"), false);
 
     assert.equal(r2.children[4].textContent, "0.0%");
-    assert.equal(r2.children[5].textContent, "290 rating to Candidate Master");
-    assert.equal(r2.children[5].title, "290 rating to Candidate Master");
+    assert.equal(r2.children[5].textContent, "250 to CM");
+    assert.equal(r2.children[5].title, "250 rating to Candidate Master");
     assert.equal(r2.children[5].classList.contains("carrot-dark"), true);
+
+    assert.equal(doc.getElementById("carrot-legend"), null);
+});
+
+test("footnote legend shows only applicable notes and has expected CSS rules", () => {
+    // Only unrated '*' rendered -> only '*' note shown
+    const starFixture = buildCodeforcesTableFixture();
+    const starVm = loadExtensionInVm(starFixture.doc, "https://codeforces.com/home");
+    starVm.context.CARROT_EXTENSION.updatePage([
+        { handle: "user_below", performance: 1500, delta: 10, rating: 1400, percentile: 80 },
+        { handle: "rookie_cf", performance: 1400, delta: 5, rating: 1400, percentile: 50 },
+        { handle: "unofficial_user", performance: 1300, delta: -5, rating: 1400, percentile: 20 }
+    ]);
+    const starLegend = starFixture.doc.getElementById("carrot-legend");
+    assert.ok(starLegend);
+    assert.deepEqual(
+        starLegend.children.map(c => c.textContent),
+        ["* Estimate for an unrated user (starting rating assumed)."]
+    );
+
+    // Only N/A rendered -> only N/A note shown
+    const naFixture = buildCodeforcesTableFixture();
+    const naVm = loadExtensionInVm(naFixture.doc, "https://codeforces.com/home");
+    naVm.context.CARROT_EXTENSION.updatePage([
+        { handle: "user_below", performance: 1500, delta: 10, rating: 1400, percentile: 80 }
+    ]);
+    const naLegend = naFixture.doc.getElementById("carrot-legend");
+    assert.ok(naLegend);
+    assert.deepEqual(
+        naLegend.children.map(c => c.textContent),
+        ["N/A: no prediction available for this user."]
+    );
+
+    // Neither '*' nor N/A when every contestant is rated and present
+    const css = fs.readFileSync(path.join(ROOT_DIR, "frontend", "scripts", "content.css"), "utf8");
+    assert.match(css, /#carrot-legend\s*\{[^}]*font-size:\s*12px/);
+    assert.match(css, /#carrot-legend\s*\{[^}]*color:\s*#808080/);
+    assert.match(css, /#carrot-legend\s*\{[^}]*margin-top:\s*8px/);
 });
 
 async function flushMicrotasks(ticks = 6) {

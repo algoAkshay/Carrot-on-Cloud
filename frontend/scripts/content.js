@@ -1,16 +1,16 @@
 
 (() => {
     const RANK_TIERS = [
-        { minRating: -Infinity, title: "Newbie", className: "newbie" },
-        { minRating: 1200, title: "Pupil", className: "pupil" },
-        { minRating: 1400, title: "Specialist", className: "specialist" },
-        { minRating: 1600, title: "Expert", className: "expert" },
-        { minRating: 1900, title: "Candidate Master", className: "candidate-master" },
-        { minRating: 2100, title: "Master", className: "master" },
-        { minRating: 2300, title: "International Master", className: "international-master" },
-        { minRating: 2400, title: "Grandmaster", className: "grandmaster" },
-        { minRating: 2600, title: "International Grandmaster", className: "international-grandmaster" },
-        { minRating: 3000, title: "Legendary Grandmaster", className: "legendary-grandmaster" }
+        { minRating: -Infinity, title: "Newbie", short: "N", className: "newbie" },
+        { minRating: 1200, title: "Pupil", short: "P", className: "pupil" },
+        { minRating: 1400, title: "Specialist", short: "S", className: "specialist" },
+        { minRating: 1600, title: "Expert", short: "E", className: "expert" },
+        { minRating: 1900, title: "Candidate Master", short: "CM", className: "candidate-master" },
+        { minRating: 2100, title: "Master", short: "M", className: "master" },
+        { minRating: 2300, title: "International Master", short: "IM", className: "international-master" },
+        { minRating: 2400, title: "Grandmaster", short: "GM", className: "grandmaster" },
+        { minRating: 2600, title: "International Grandmaster", short: "IGM", className: "international-grandmaster" },
+        { minRating: 3000, title: "Legendary Grandmaster", short: "LGM", className: "legendary-grandmaster" }
     ];
 
     function getRankClass(rating) {
@@ -29,24 +29,38 @@
         if (rating == null || delta == null) {
             return { text: "—", className: null, tooltip: null };
         }
-        const numericRating = Number(rating);
+        const currentRating = Number(rating);
         const numericDelta = Number(delta);
-        if (!Number.isFinite(numericRating) || !Number.isFinite(numericDelta)) {
+        if (!Number.isFinite(currentRating) || !Number.isFinite(numericDelta)) {
             return { text: "—", className: null, tooltip: null };
         }
 
-        const newRating = numericRating + numericDelta;
-        const nextTier = RANK_TIERS.find(tier => tier.minRating > newRating);
+        const nextTier = RANK_TIERS.find(tier => tier.minRating > currentRating);
         if (!nextTier) {
             return { text: "—", className: null, tooltip: null };
         }
 
-        const pointsNeeded = nextTier.minRating - newRating;
-        const label = `${pointsNeeded} rating to ${nextTier.title}`;
+        const newRating = currentRating + numericDelta;
+        if (newRating >= nextTier.minRating) {
+            let reached = RANK_TIERS[0];
+            for (let i = RANK_TIERS.length - 1; i >= 0; i--) {
+                if (newRating >= RANK_TIERS[i].minRating) {
+                    reached = RANK_TIERS[i];
+                    break;
+                }
+            }
+            return {
+                text: `Reaches ${reached.short}`,
+                className: reached.className,
+                tooltip: `Predicted to reach ${reached.title}`
+            };
+        }
+
+        const points = nextTier.minRating - currentRating;
         return {
-            text: label,
+            text: `${points} to ${nextTier.short}`,
             className: nextTier.className,
-            tooltip: label
+            tooltip: `${points} rating to ${nextTier.title}`
         };
     }
 
@@ -130,6 +144,8 @@
         );
 
         let bodyRowIndex = 0;
+        let hasUnratedStar = false;
+        let hasUnavailable = false;
 
         for (const row of rows) {
             if (row === headerRow || (row.querySelector("th") && !row.querySelector("td"))) {
@@ -175,6 +191,7 @@
                     if (isUnrated) {
                         deltaCell.textContent = `${deltaCell.textContent}*`;
                         deltaCell.title = "Estimate for unrated user";
+                        hasUnratedStar = true;
                     }
 
                     percentileCell.textContent = formatPercentile(userData.percentile);
@@ -188,6 +205,13 @@
                     if (nextTitle.tooltip) {
                         nextTitleCell.title = nextTitle.tooltip;
                     }
+                } else {
+                    for (const cell of addedCells) {
+                        cell.textContent = "N/A";
+                        cell.classList.add("carrot-delta-zero");
+                        cell.title = "No prediction available for this user";
+                    }
+                    hasUnavailable = true;
                 }
             }
 
@@ -216,6 +240,29 @@
 
             row.append(...addedCells);
             bodyRowIndex++;
+        }
+
+        const legendNotes = [];
+        if (hasUnratedStar) {
+            legendNotes.push("* Estimate for an unrated user (starting rating assumed).");
+        }
+        if (hasUnavailable) {
+            legendNotes.push("N/A: no prediction available for this user.");
+        }
+
+        if (legendNotes.length > 0) {
+            const standingsTable = document.querySelector(".standings");
+            const existingLegend = document.getElementById?.("carrot-legend") ?? document.querySelector("#carrot-legend");
+            if (standingsTable?.parentNode && !existingLegend) {
+                const legend = document.createElement("div");
+                legend.id = "carrot-legend";
+                for (const note of legendNotes) {
+                    const line = document.createElement("div");
+                    line.textContent = note;
+                    legend.appendChild(line);
+                }
+                standingsTable.parentNode.insertBefore(legend, standingsTable.nextSibling);
+            }
         }
     }
 

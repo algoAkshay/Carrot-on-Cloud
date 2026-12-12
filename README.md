@@ -24,7 +24,7 @@ Codeforces rating predictions, computed once and shared with everyone.
 
 ## Chrome extension
 
-Version **1.2.1** connects to the API at `https://carrot-api.algoakshay.com`. For live contests, predictions become eligible for background recalculation when older than five minutes and a request arrives; an open page does not refresh itself, so reload the standings page to see updates. The Chrome Web Store link will be added here after review approval.
+Version **1.2.2** connects to the API at `https://carrot-api.algoakshay.com`. For live contests, predictions become eligible for background recalculation when older than five minutes and a request arrives; an open page does not refresh itself, so reload the standings page to see updates. The Chrome Web Store link will be added here after review approval.
 
 ## How it works
 
