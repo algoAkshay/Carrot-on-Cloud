@@ -4,7 +4,7 @@
 
 Codeforces rating predictions, computed once and shared with everyone.
 
-<a href="https://carrot-on-cloud.algoakshay.workers.dev/"><img src="https://img.shields.io/badge/Install_the_Extension-0969DA?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Install the Extension" /></a>
+<a href="https://chromewebstore.google.com/detail/carrot-on-cloud/glkembmpddpfbaologfmlbkebjcnakmf"><img src="https://img.shields.io/badge/Chrome_Web_Store-Install_Extension-0969DA?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Install from Chrome Web Store" /></a> <a href="https://carrot.algoakshay.com/"><img src="https://img.shields.io/badge/Website-carrot.algoakshay.com-1F2937?style=for-the-badge" alt="Website" /></a>
 
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white) ![Node.js](https://img.shields.io/badge/Backend-Node.js-339933?logo=nodedotjs&logoColor=white) ![MySQL](https://img.shields.io/badge/Database-MySQL-4479A1?logo=mysql&logoColor=white) ![Redis](https://img.shields.io/badge/Lock-Redis-DC382D?logo=redis&logoColor=white) ![MIT License](https://img.shields.io/badge/License-MIT-green)
 
@@ -24,7 +24,7 @@ Codeforces rating predictions, computed once and shared with everyone.
 
 ## Chrome extension
 
-Version **1.2.2** connects to the API at `https://carrot-api.algoakshay.com`. For live contests, predictions become eligible for background recalculation when older than five minutes and a request arrives; an open page does not refresh itself, so reload the standings page to see updates. The Chrome Web Store link will be added here after review approval.
+Install from the **[Chrome Web Store](https://chromewebstore.google.com/detail/carrot-on-cloud/glkembmpddpfbaologfmlbkebjcnakmf)**. Version **1.2.2** connects to the API at `https://carrot-api.algoakshay.com`. For live contests, predictions become eligible for background recalculation when older than five minutes and a request arrives; an open page does not refresh itself, so reload the standings page to see updates.
 
 ## How it works
 
